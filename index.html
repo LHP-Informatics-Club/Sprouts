@@ -116,20 +116,20 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
     <div>
       <span class="sub-lbl">Thời gian mỗi người</span>
       <div class="pills" id="tmPills">
-        <button type="button" class="pill" data-tm="3">⚡ 3 phút</button>
-        <button type="button" class="pill active" data-tm="5">⏱️ 5 phút</button>
-        <button type="button" class="pill" data-tm="10">⏳ 10 phút</button>
+        <button type="button" class="pill" data-tm="1">⚡ 1 phút</button>
+        <button type="button" class="pill active" data-tm="3">⏱️ 3 phút</button>
+        <button type="button" class="pill" data-tm="5">⏳ 5 phút</button>
       </div>
-      <input id="tm" type="hidden" value="5">
+      <input id="tm" type="hidden" value="3">
     </div>
     <div>
       <span class="sub-lbl">Số chấm ban đầu</span>
       <div class="pills" id="nPills">
-        <button type="button" class="pill" data-n="2">2 chấm</button>
-        <button type="button" class="pill active" data-n="3">3 chấm</button>
-        <button type="button" class="pill" data-n="5">5 chấm</button>
+        <button type="button" class="pill" data-n="3">3 chấm</button>
+        <button type="button" class="pill active" data-n="5">5 chấm</button>
+        <button type="button" class="pill" data-n="7">7 chấm</button>
       </div>
-      <select id="n" hidden><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select>
+      <select id="n" hidden><option>3</option><option selected>5</option><option>7</option></select>
     </div>
 
     <button id="qb" class="btn-green" disabled data-tip="Ghép với người dùng chế độ giống bạn (tính Elo)">
@@ -306,7 +306,9 @@ function newGame(pre){if(!pre)cancelSearch();
     const p={x:(Math.random()-.5)*(W-140),y:(Math.random()-.5)*(H-140),d:0};
     if(spots.every(s=>Math.hypot(s.x-p.x,s.y-p.y)>(t>1000?70:130)))spots.push(p);
   }
-  cam={x:0,y:0,z:1};info();draw();if(!pre&&!srv){lottery(turn);}
+  cam={x:0,y:0,z:1};info();draw();
+  if(!pre&&!srv) send({t:'state',s:pack(),lot:1});
+  lottery(turn); 
 }
 function lottery(target){
   const o=$('lot'),sp=[$('l0'),$('l1')],tk=++lt;go=false;o.hidden=false;

@@ -190,9 +190,8 @@ io.on('connection', (socket) => {
       if (rooms[socket.id].finished) leaveRoom(socket);
       else return socket.emit('match_error', { msg: 'Bạn đang trong một ván đấu.' });
     }
-
-    const n = Number(data.n) || 3;
-    const tm = Number(data.tm) || 5;
+    const n = Number(data.n) || 5;
+    const tm = Number(data.tm) || 3;
     const modeKey = `${n}_${tm}`;
 
     let wp = waitingPlayers.get(modeKey);
