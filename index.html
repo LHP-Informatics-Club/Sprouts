@@ -14,11 +14,14 @@ body{margin:0;padding:clamp(12px,2.5vw,28px);background:var(--desk);color:var(--
 main{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 .topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:4px}
 .avatar{width:38px;height:38px;border-radius:8px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;font-size:1.25rem}
-.prof-box{display:flex;align-items:center;gap:8px}
-.prof-box input{font:700 1.15rem var(--f);color:var(--ink);background:transparent;border:1px solid transparent;border-radius:6px;padding:3px 8px;width:13ch;transition:border-color .15s,background .15s}
+.prof-box{display:flex;align-items:center;gap:8px;position:relative}
+.prof-box input{font:700 1.15rem var(--f);color:var(--ink);background:transparent;border:1px solid transparent;border-radius:6px;padding:3px 8px;width:14ch;transition:border-color .2s,background .2s,box-shadow .2s}
 .prof-box input:hover,.prof-box input:focus{border-color:var(--line);background:var(--card)}
+.prof-box input.err{border-color:#ff5252!important;box-shadow:0 0 0 3px rgba(255,82,82,.25);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+.name-msg{font-size:.76rem;font-weight:600;color:#ff5252;min-height:1.1em}
 .elo-pill{background:var(--card2);color:var(--green);font:700 .85rem var(--f);padding:4px 10px;border-radius:6px;border:1px solid var(--line);font-variant-numeric:tabular-nums}
-.srv-dot{font-size:.8rem;color:var(--mut);display:flex;align-items:center;gap:5px}
+.srv-dot{font-size:.8rem;color:var(--mut);display:flex;align-items:center;gap:8px}
 .sp{flex:1}
 .icon-btn{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 12px;font:600 .9rem var(--f);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s,transform .1s}
 .icon-btn:hover{background:var(--card2)}
@@ -61,7 +64,7 @@ main{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 .lb-table th,.lb-table td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line)}
 .lb-table th{color:var(--mut);font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}
 .lb-table tr.me{background:color-mix(in srgb,var(--green) 15%,transparent);font-weight:700}
-#st{min-height:1.4em;font-size:.92rem;color:var(--mut);text-align:center}
+#st{min-height:1.4em;font-size:.95rem;font-weight:600;color:var(--ink);text-align:center}
 .sheet{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);padding:8px}
 canvas{display:block;width:100%;aspect-ratio:3/2;touch-action:none;border-radius:8px;background:var(--paper);cursor:grab}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -78,13 +81,22 @@ canvas{display:block;width:100%;aspect-ratio:3/2;touch-action:none;border-radius
 .rule-list li b{color:var(--green)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
 #rin,#rcode{font:700 1.05rem ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:11ch;text-align:center}
-#lot,#cd,#bn{position:absolute;inset:8px;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;z-index:3}
-#lot{background:color-mix(in srgb,var(--paper) 85%,transparent);backdrop-filter:blur(3px);flex-direction:column;gap:14px}
-#cd{background:color-mix(in srgb,var(--card) 90%,transparent);font:700 clamp(1.6rem,5vw,2.4rem) var(--f);pointer-events:none}
-#bn{z-index:2;font:700 clamp(1.4rem,4.5vw,2.2rem) var(--f);color:var(--c,var(--ink));text-shadow:0 2px 16px var(--paper);pointer-events:none}
+
+/* Refined Lottery & Highlighted Pop-up Banners */
+#lot,#cd,#bn{position:absolute;inset:8px;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;z-index:5}
+#lot{background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(6px);flex-direction:column;gap:20px;animation:fadeIn .25s ease}
+.lot-title{font:700 1rem var(--f);color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+.lr{display:flex;gap:20px;flex-wrap:wrap;justify-content:center}
+.lr span{min-width:130px;padding:16px 26px;border-radius:14px;border:2px solid var(--line);background:var(--card);font:800 1.25rem var(--f);color:var(--mut);transition:transform .18s cubic-bezier(.2,.9,.3,1.2),border-color .18s,color .18s,box-shadow .18s,background .18s}
+.lr span.hl{border-color:var(--c);color:var(--c);transform:scale(1.1);background:color-mix(in srgb,var(--c) 12%,var(--card));box-shadow:0 8px 28px color-mix(in srgb,var(--c) 35%,transparent)}
+.lr span.win-pick{transform:scale(1.16);background:var(--c);color:#fff;box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 30%,transparent),0 12px 32px rgba(0,0,0,.4)}
+.lot-sub{font:800 1.35rem var(--f);min-height:1.5em;color:var(--ink)}
+
+#cd,#bn{pointer-events:none}
+#cd b,#bn b{display:inline-flex;align-items:center;gap:10px;padding:16px 34px;border-radius:99px;background:color-mix(in srgb,var(--card) 94%,transparent);border:3px solid var(--c,var(--green));color:var(--c,var(--ink));font:800 clamp(1.35rem,4vw,2rem) var(--f);letter-spacing:-.01em;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 28px color-mix(in srgb,var(--c,var(--green)) 45%,transparent);backdrop-filter:blur(8px);animation:popBanner var(--d,1.4s) cubic-bezier(.16,1,.3,1) both}
+@keyframes popBanner{0%{transform:translateY(18px) scale(.82);opacity:0}16%{transform:translateY(0) scale(1.04);opacity:1}28%{transform:scale(1);opacity:1}82%{transform:scale(1);opacity:1}100%{transform:translateY(-10px) scale(.94);opacity:0}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
 #lot[hidden],#cd[hidden],#bn[hidden]{display:none}
-.lr{display:flex;gap:12px}.lr span{padding:10px 20px;border-radius:10px;border:1px solid var(--line);background:var(--card);font:700 1.1rem var(--f);color:var(--mut)}
-.lr span.hl{border-color:var(--c);color:var(--c);transform:scale(1.06)}
 body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,body[data-ph=count] .bar,body[data-ph=play] #lobbyGrid{display:none}
 </style></head><body data-ph="lobby"><main>
 
@@ -92,8 +104,8 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
   <div class="prof-box">
     <div class="avatar">🌱</div>
     <div>
-      <input type="text" id="pName" maxlength="16" autocomplete="off" placeholder="Tên hiển thị" data-tip="Đổi tên hiển thị của bạn">
-      <div class="srv-dot"><span id="sv">🟠 Đang kết nối…</span></div>
+      <input type="text" id="pName" maxlength="16" autocomplete="off" placeholder="Tên hiển thị" data-tip="Tên tài khoản duy nhất (Nhấn Enter để lưu)">
+      <div class="srv-dot"><span id="sv">🟠 Đang kết nối…</span><span id="nameErr" class="name-msg"></span></div>
     </div>
     <span class="elo-pill" data-tip="Điểm xếp hạng Quick Match">🏆 <b id="myElo">500</b></span>
   </div>
@@ -139,7 +151,7 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
 
     <button type="button" class="stack-btn" id="localBtn" data-tip="2 người chơi luân phiên trên cùng thiết bị này">
       <span class="ic">🎮</span>
-      <div><b>Chơi trên cùng máy</b><div style="font-size:.78rem;color:var(--mut)">Bấm Ready ở thanh người chơi phía trên</div></div>
+      <div><b>Chơi trên cùng máy</b><div style="font-size:.78rem;color:var(--mut)">Bấm để vào ván ngay lập tức</div></div>
     </button>
     <button type="button" class="stack-btn" id="friendBtn" data-tip="Tạo mã phòng 6 ký tự">
       <span class="ic">🤝</span>
@@ -164,7 +176,14 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
 <div class="sheet" id="sheet">
   <canvas id="c"></canvas>
   <div id="bn" hidden></div>
-  <div id="lot" hidden><div class="lr"><span id="l0" style="--c:var(--p1)"></span><span id="l1" style="--c:var(--p2)"></span></div></div>
+  <div id="lot" hidden>
+    <div class="lot-title">🎲 Đang bốc thăm người đi trước…</div>
+    <div class="lr">
+      <span id="l0" style="--c:var(--p1)"></span>
+      <span id="l1" style="--c:var(--p2)"></span>
+    </div>
+    <div class="lot-sub" id="lw"></div>
+  </div>
 </div>
 <div class="bar">
   <span class="sp"></span>
@@ -199,7 +218,6 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
     <div class="row" id="rbox" hidden style="margin-top:10px">
       <span>Mã gửi cho bạn:</span><input id="rcode" readonly size="7">
       <button id="rcpy" class="icon-btn">Copy</button>
-      <button id="rlnk" class="icon-btn" hidden>Link</button>
     </div>
     <p id="ns" role="status" style="margin-top:8px;font-size:.85rem;color:var(--green);text-align:center"></p>
   </div>
@@ -216,7 +234,7 @@ const FIREBASE_CONFIG = {
   databaseURL: "https://sprouts-36491-default-rtdb.asia-southeast1.firebasedatabase.app/",       
   projectId: "sprouts-36491"
 };
-let fbDb = null;
+let fbDb = null, allFbUsers = {};
 try {
   if (window.firebase && FIREBASE_CONFIG.databaseURL) {
     firebase.initializeApp(FIREBASE_CONFIG);
@@ -228,7 +246,7 @@ try {
 // ---- UI Events ----
 $('helpBtn').onclick=()=>$('helpModal').hidden=false;
 $('friendBtn').onclick=()=>$('netModal').hidden=false;
-$('localBtn').onclick=()=>{setRdy(0,!rdy[0]);if(seat<0)setRdy(1,true)};
+$('localBtn').onclick=()=>{if(ph=='lobby'&&seat<0){rdy=[true,true];runCount()}};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).hidden=true);
 document.querySelectorAll('.modal-bg').forEach(m=>m.onclick=e=>{if(e.target===m)m.hidden=true});
 
@@ -252,9 +270,9 @@ try{mute=localStorage.getItem('sp-mute')=='1'}catch(e){}
 
 function tone(f,d=.12,ty='sine',v=.15,at=0,f2){if(mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume();const t=ac.currentTime+at,o=ac.createOscillator(),a=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(v,t+.01);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a);a.connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
 const SND={
- tick:()=>tone(900,.04,'square',.03),ready:()=>{tone(520,.08,'triangle',.15);tone(780,.1,'triangle',.15,.07)},unready:()=>tone(520,.1,'triangle',.12,0,330),
+ tick:()=>tone(880,.045,'triangle',.08),ready:()=>{tone(520,.08,'triangle',.15);tone(780,.1,'triangle',.15,.07)},unready:()=>tone(520,.1,'triangle',.12,0,330),
  cd:()=>tone(440,.15,'sine',.2),chime:()=>{tone(784,.3,'triangle',.18);tone(1175,.4,'triangle',.14,.08)},
- go:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.18,i*.09)),
+ go:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.18,i*.08)),
  move:()=>tone(300,.18,'sine',.2,0,600),
  sat:()=>{tone(300,.18,'sine',.2,0,600);tone(1200,.3,'triangle',.15,.1,1800);tone(1800,.25,'sine',.08,.18)},
  low:h=>tone(h?1400:1000,.09,'square',.07),warn:()=>{tone(700,.15,'sawtooth',.08);tone(700,.15,'sawtooth',.08,.2)},
@@ -263,12 +281,21 @@ const SND={
 const snd=(k,a)=>SND[k]&&SND[k](a);
 function setMute(v){mute=v;try{localStorage.setItem('sp-mute',v?'1':'0')}catch(e){}$('mu').textContent=v?'🔇':'🔊'}
 
-function banner(t,c,ms=1100){const e=$('bn'),b=document.createElement('b');b.textContent=t;e.style.setProperty('--c',c||'');e.style.setProperty('--d',ms+'ms');e.replaceChildren(b);e.hidden=false;clearTimeout(bt);bt=setTimeout(()=>e.hidden=true,ms)}
+function banner(t,c,ms=1650){
+  const e=$('bn'),b=document.createElement('b');
+  b.textContent=t;
+  e.style.setProperty('--c',c||'var(--green)');
+  e.style.setProperty('--d',ms+'ms');
+  e.replaceChildren(b);
+  e.hidden=false;
+  clearTimeout(bt);
+  bt=setTimeout(()=>e.hidden=true,ms);
+}
 function burst(x,y,col,n=14,v=2.5,life=700,ring=1){const t=performance.now();if(ring)fx.push({x,y,col,t,life,ring:1});for(let i=0;i<n;i++){const a=Math.random()*6.283,s=v*(.4+Math.random());fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,col,t,life:life*(.6+Math.random()*.6)})}if(!fxr){fxr=true;requestAnimationFrame(fxStep)}}
 function fxStep(){const now=performance.now();for(let i=fx.length;i--;)if(now-fx[i].t>fx[i].life)fx.splice(i,1);draw();if(fx.length)requestAnimationFrame(fxStep);else fxr=false}
 function satFx(pd,col){let n=0;spots.forEach((s,i)=>{if(i<pd.length&&s.d>=3&&pd[i]<3){n++;burst(s.x,s.y,col)}});const m=spots[spots.length-1];burst(m.x,m.y,col,6,1.2,500,0);snd(n?'sat':'move')}
 function endFx(){const w=turn^1,col=pc(w),mine=seat<0||seat==w;lt++;if(srv&&socket)socket.emit('game_over',{winner:w,reason:rz?'resign':tout?'timeout':fo?'forfeit':'nomoves'});if(tout)snd('buzz');setTimeout(()=>snd(mine?'win':'lose'),tout?500:0);
- banner((rz?'Resigned! ':tout?'Hết giờ! ':fo?'Đối thủ rời đi! ':'')+names[w]+' thắng!',col,3200);
+ banner('🏆 '+(rz?'Đầu hàng! ':tout?'Hết giờ! ':fo?'Đối thủ rời đi! ':'')+names[w]+' chiến thắng!',col,3600);
  for(let k=0;k<6;k++)setTimeout(()=>{const q=wld([Math.random()*W,Math.random()*H]);burst(q[0],q[1],col,18,3,1000)},k*180)}
 
 function setPh(p){ph=p;document.body.dataset.ph=p;lobbyUI()}
@@ -283,8 +310,8 @@ function lobbyUI(){
 function setRdy(i,v){rdy[i]=v;snd(v?'ready':'unready');lobbyUI();info();if(ph=='lobby'&&rdy[0]&&rdy[1]&&seat!=1){if(!srv)runCount();}}
 function runCount(pre){
   $('netModal').hidden=true;
-  setPh('count');const e=$('cd'),b=document.createElement('b');b.textContent='Match begin';e.replaceChildren(b);e.hidden=false;snd('chime');info();
-  cdt=setTimeout(()=>{e.hidden=true;if(pre)newGame(pre);else if(seat!=1)newGame()},1100);
+  setPh('count');const e=$('cd'),b=document.createElement('b');b.textContent='⚔️ Ván đấu bắt đầu!';e.replaceChildren(b);e.hidden=false;snd('chime');info();
+  cdt=setTimeout(()=>{e.hidden=true;if(pre)newGame(pre);else if(seat!=1)newGame()},1050);
 }
 function toLobby(s){if(s){if(srv)leaveSrv(true);}clearTimeout(cdt);lt++;$('lot').hidden=$('cd').hidden=$('bn').hidden=true;spots=[];lines=[];hist=[];fx.length=0;over=tout=rz=fo=go=false;eloMsg='';cur=null;rdy=[false,false];setPh('lobby');info();draw()}
 function resign(i){if(over||ph!='play')return;lt++;$('lot').hidden=true;go=true;turn=i;rz=true;over=true;tout=false;cur=null;info();draw()}
@@ -298,7 +325,11 @@ function zoomAt(q,z){const w=wld(q);cam.z=Math.min(4,Math.max(.15,z));cam.x=w[0]
 function bbox(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const a=(x,y)=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)};spots.forEach(s=>a(s.x,s.y));lines.forEach(l=>l.p.forEach(q=>a(q[0],q[1])));return[x0,y0,x1,y1]}
 function fit(){const[x0,y0,x1,y1]=bbox();cam={x:(x0+x1)/2,y:(y0+y1)/2,z:Math.max(.15,Math.min(1.5,.85*Math.min(W/(x1-x0+90),H/(y1-y0+90))))};draw()}
 
-function newGame(pre){if(!pre)cancelSearch();
+const pack=()=>JSON.stringify({spots,lines,turn,over,tout,clk,lim,n:+$('n').value});
+const send=o=>{if(srv&&socket)socket.emit('game_action',o)};
+
+function newGame(pre){
+  if(!pre)cancelSearch();
   const n=pre?pre.spots.length:+$('n').value;spots=[];lines=[];hist=[];over=tout=false;cur=null;rz=fo=ended=warned=false;eloMsg='';lsec=-1;fx.length=0;setPh('play');
   lim=Math.round(Math.max(0,+$('tm').value||0)*60000);clk=[lim,lim];turn=pre?pre.turn:Math.random()<.5?0:1;
   if(pre)pre.spots.forEach(p=>spots.push({x:p.x,y:p.y,d:0}));
@@ -307,21 +338,46 @@ function newGame(pre){if(!pre)cancelSearch();
     if(spots.every(s=>Math.hypot(s.x-p.x,s.y-p.y)>(t>1000?70:130)))spots.push(p);
   }
   cam={x:0,y:0,z:1};info();draw();
-  if(!pre&&!srv) send({t:'state',s:pack(),lot:1});
-  lottery(turn); 
+  lottery(turn);
 }
+
+// Smooth, refined roulette lottery animation
 function lottery(target){
-  const o=$('lot'),sp=[$('l0'),$('l1')],tk=++lt;go=false;o.hidden=false;
-  sp.forEach((e,i)=>{e.textContent=names[i];e.classList.remove('hl')});
-  let N=9,t=0,d=45;if((N-1)%2!=target)N++;info();
+  const o=$('lot'),sp=[$('l0'),$('l1')],lw=$('lw'),tk=++lt;
+  go=false;o.hidden=false;lw.textContent='';
+  sp.forEach((e,i)=>{e.textContent=names[i];e.classList.remove('hl','win-pick')});
+  let N=14,t=0;
+  if((N-1)%2!==target)N++;
+  info();
   const step=()=>{
-    if(tk!=lt)return;
-    snd('tick');sp.forEach((e,i)=>e.classList.toggle('hl',i==t%2));
-    if(++t<N)setTimeout(step,d*=1.12);
-    else setTimeout(()=>{if(tk!=lt)return;o.hidden=true;go=true;last=performance.now();snd('go');banner(names[turn]+' đi trước',pc(turn));info();draw()},260)
+    if(tk!==lt)return;
+    const curIdx=t%2;
+    snd('tick');
+    sp.forEach((e,i)=>e.classList.toggle('hl',i===curIdx));
+    t++;
+    if(t<N){
+      const prog=t/N;
+      const delay=38+Math.pow(prog,2.3)*220;
+      setTimeout(step,delay);
+    }else{
+      sp[target].classList.add('win-pick');
+      lw.style.color=pc(target);
+      lw.textContent='✨ '+names[target]+' đi trước!';
+      snd('go');
+      setTimeout(()=>{
+        if(tk!==lt)return;
+        o.hidden=true;
+        sp[target].classList.remove('win-pick');
+        go=true;
+        last=performance.now();
+        banner('🚀 '+names[target]+' đi trước!',pc(target),1600);
+        info();draw();
+      },900);
+    }
   };
   step();
 }
+
 const fmt=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function clocks(){const pl=ph=='play';[0,1].forEach(i=>{const e=$('k'+i);e.textContent=!pl?'':lim?fmt(clk[i]):'∞';e.classList.toggle('low',pl&&!!lim&&go&&!over&&turn==i&&clk[i]<30000)});$('sheet').classList.toggle('warn',pl&&!!lim&&go&&!over&&clk[turn]<10000)}
 function clockTick(){
@@ -372,7 +428,7 @@ function commit(k){
   const e1={p:[...P.slice(0,i+1),m],a:s,b:ni,c:turn},e2={p:[m,...P.slice(i+1)],a:ni,b:k,c:turn};
   spots[s].d++;spots[k].d++;spots.push({x:m[0],y:m[1],d:2});lines.push(e1,e2);rs(e1,10);rs(e2,10);satFx(pd,pc(turn));
   cur=null;turn^=1;last=performance.now();over=!movesLeft();
-  if(srv) socket.emit('game_action', {t:'state', s:JSON.stringify({spots,lines,turn,over,tout,clk,lim,n:+$('n').value})});
+  if(srv) socket.emit('game_action', {t:'state', s:pack()});
   info();draw();wake();
 }
 
@@ -458,7 +514,7 @@ function info(){
   const b=p=>{const x=document.createElement('b');x.style.color=pc(p);x.textContent=names[p];return x};
   e.replaceChildren(...(over?(rz?[b(turn),t(' đầu hàng. '),b(turn^1),t(' thắng!')]:fo?[b(turn),t(' rời trận. '),b(turn^1),t(' thắng!')]:tout?[b(turn),t(' hết giờ. '),b(turn^1),t(' thắng!')]:[b(turn^1),t(' thắng sau '+mv+' nước đi!')])
     :ph!='play'?[t(ph=='count'?'Chuẩn bị vào trận…':rdy[0]||rdy[1]?'Đang chờ người chơi còn lại bấm Ready…':'Chọn chế độ chơi bên dưới để bắt đầu')]
-    :!go?[t('Đang bốc thăm lượt đi đầu…')]
+    :!go?[t('🎲 Đang bốc thăm lượt đi đầu…')]
     :seat>=0&&turn!=seat?[t('Đợi '),b(turn),t(' đi nước tiếp theo…')]
     :[t('Lượt của '),b(turn),t(' · Nước đi: '+mv)]));
   if(over&&eloMsg)e.append(t('  '+eloMsg));
@@ -523,27 +579,54 @@ $('n').onchange=$('tm').onchange=()=>{if(!srv){rdy=[false,false];lobbyUI();info(
 $('mu').onclick=()=>{setMute(!mute);snd('ready')};
 addEventListener('resize',draw);
 
-[0,1].forEach(i=>$('p'+i).oninput=e=>{names[i]=e.target.value.trim()||'Player '+(i+1);info();if(srv)socket.emit('game_action',{t:'name',i,v:names[i]})});
+[0,1].forEach(i=>$('p'+i).oninput=e=>{
+  const val=e.target.value.trim()||'Player '+(i+1);
+  if(!srv && i===1 && val.toLowerCase()===names[0].toLowerCase()){
+    snd('bad');return;
+  }
+  names[i]=val;info();if(srv)socket.emit('game_action',{t:'name',i,v:names[i]});
+});
 
-// ---- Socket.IO Matchmaking & Private Rooms ----
+// ---- Socket.IO Matchmaking, Unique Names & Private Rooms ----
 let searching=false,myPub='',lbData=[];
 const pid=(()=>{let v='';try{v=localStorage.getItem('sp-pid')||''}catch(e){}
   if(!/^[A-Za-z0-9_-]{8,64}$/.test(v)){v=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('sp-pid',v)}catch(e){}}
   return v})();
-{let n='';try{n=localStorage.getItem('sp-name')||''}catch(e){}$('pName').value=n||'Player'+(100+Math.floor(Math.random()*900));names[0]=$('pName').value;$('p0').value=names[0]}
-const myName=()=>($('pName').value.trim()||'Player').slice(0,16);
+let validName='Player'+(100+Math.floor(Math.random()*900));
+try{const saved=localStorage.getItem('sp-name');if(saved)validName=saved;}catch(e){}
+$('pName').value=validName;names[0]=validName;$('p0').value=validName;
+
+const myName=()=>($('pName').value.trim()||validName).slice(0,16);
 const qmsg=t=>{$('qm').textContent=t||''};
 const ns=t=>$('ns').textContent=t;
+let nErrT=0;
+function showNameErr(msg){
+  const el=$('nameErr'),inp=$('pName');
+  el.textContent=msg;inp.classList.add('err');snd('bad');
+  clearTimeout(nErrT);
+  nErrT=setTimeout(()=>{el.textContent='';inp.classList.remove('err')},3200);
+}
+
+function isFbNameTaken(candidate){
+  const low=candidate.toLowerCase();
+  for(const [k,u] of Object.entries(allFbUsers)){
+    if(k!==pid && u && u.name && u.name.toLowerCase()===low) return true;
+  }
+  return false;
+}
 
 function syncToFirebase(rec){
   if(!fbDb||!rec||!rec.pub)return;
   try{ fbDb.ref('users/'+pid).update({pub:rec.pub,name:rec.name,elo:rec.elo,games:rec.games||0,updatedAt:Date.now()}); }catch(e){}
 }
 if(fbDb){
-  fbDb.ref('users').orderByChild('elo').limitToLast(10).on('value',snap=>{
-    const arr=[];snap.forEach(ch=>{const v=ch.val();if(v&&v.name)arr.push(v)});
+  fbDb.ref('users').on('value',snap=>{
+    allFbUsers=snap.val()||{};
+    const arr=[];
+    Object.values(allFbUsers).forEach(v=>{if(v&&v.name)arr.push(v)});
     arr.sort((a,b)=>(b.elo||500)-(a.elo||500));
-    if(arr.length){lbData=arr;renderLb()}
+    lbData=arr.slice(0,10);
+    renderLb();
   });
 }
 
@@ -553,13 +636,13 @@ function qmUI(){
   b.classList.toggle('cancel',searching);
   b.disabled=!ok||(!searching&&(seat>=0||ph!='lobby'));
   $('pName').disabled=searching;
-  $('sv').textContent=!socket?'⚪ Chế độ Offline':ok?'🟢 Đang kết nối máy chủ':'🟠 Đang kết nối…';
+  $('sv').textContent=!socket?'⚪ Chế độ Offline':ok?'🟢 Máy chủ Online':'🟠 Đang kết nối…';
 }
 function cancelSearch(){if(!searching)return;searching=false;if(socket)socket.emit('cancel_match');qmsg('');qmUI()}
 function leaveSrv(emit){
   if(!srv)return;srv=false;
   if(emit&&socket)socket.emit('leave_match');
-  seat=me=-1;names[0]=myName();names[1]='Player 2';$('p0').value=names[0];$('p1').value=names[1];
+  seat=me=-1;names[0]=validName;names[1]='Player 2';$('p0').value=names[0];$('p1').value=names[1];
   [0,1].forEach(i=>$('e'+i).hidden=true);lobbyUI();
 }
 function renderLb(){
@@ -568,18 +651,38 @@ function renderLb(){
   lbData.forEach((u,i)=>{const tr=tb.insertRow();if(u.pub&&u.pub===myPub)tr.className='me';
     [i+1,(u.online?'🟢 ':'')+u.name,u.elo,u.games||0].forEach((v,k)=>{const td=tr.insertCell();td.textContent=v;if(k==2)td.style.fontWeight='700'})});
 }
-$('pName').onchange=()=>{try{localStorage.setItem('sp-name',myName())}catch(e){}names[0]=myName();$('p0').value=names[0];if(socket&&socket.connected)socket.emit('set_name',{pid,name:myName()})};
+
+$('pName').onchange=()=>{
+  const candidate=myName();
+  if(isFbNameTaken(candidate)){
+    $('pName').value=validName;
+    showNameErr('⚠️ Tên "' + candidate + '" đã có người dùng!');
+    return;
+  }
+  if(socket&&socket.connected){
+    socket.emit('set_name',{pid,name:candidate});
+  }else{
+    validName=candidate;
+    try{localStorage.setItem('sp-name',validName)}catch(e){}
+    names[0]=validName;$('p0').value=validName;
+  }
+};
 
 $('qb').onclick=()=>{
   if(!socket||!socket.connected)return;
   if(!searching){
-    $('pName').onchange();searching=true;qmsg('🔍 Đang tìm đối thủ...');
-    socket.emit('find_match',{pid,name:myName(),tm:+$('tm').value,n:+$('n').value});
+    const candidate=myName();
+    if(isFbNameTaken(candidate)){
+      $('pName').value=validName;
+      showNameErr('⚠️ Tên "' + candidate + '" đã có người dùng!');
+      return;
+    }
+    searching=true;qmsg('🔍 Đang tìm đối thủ...');
+    socket.emit('find_match',{pid,name:candidate,tm:+$('tm').value,n:+$('n').value});
   }else{searching=false;socket.emit('cancel_match');qmsg('')}
   qmUI();
 };
 
-// 6-Character Private Room Setup via Socket.IO
 const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 let room='';
 const newRoom=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(x=>ALPH[x%ALPH.length]).join('');
@@ -588,7 +691,7 @@ const copy=async(t,el)=>{try{await navigator.clipboard.writeText(t);return true}
 $('rmk').onclick=()=>{
   if(!socket||!socket.connected) return ns('Lỗi: Cần kết nối máy chủ để tạo phòng.');
   room=newRoom();
-  socket.emit('host_private', { code: room, n: +$('n').value, tm: +$('tm').value });
+  socket.emit('host_private', { code: room, n: +$('n').value, tm: +$('tm').value, pid, name: validName });
   $('rcode').value=room; $('rbox').hidden=false;
   ns('Phòng đã mở! Gửi mã 6 ký tự cho bạn.');
 };
@@ -597,7 +700,7 @@ $('rjn').onclick=()=>{
   let c=$('rin').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(c.length!==6) return ns('Mã phòng gồm 6 ký tự.');
   room=c; ns('Đang tìm phòng '+c+'…');
-  socket.emit('join_private', { code: c });
+  socket.emit('join_private', { code: c, pid, name: validName });
 };
 $('rcpy').onclick=()=>copy(room,$('rcode'));
 
@@ -605,11 +708,20 @@ if(socket){
   socket.on('connect',()=>{socket.emit('set_name',{pid,name:myName()});qmUI()});
   socket.on('connect_error',qmUI);
   socket.on('disconnect',()=>{searching=false;if(srv){leaveSrv(false);toLobby();qmsg('⚠️ Mất kết nối máy chủ.')}qmUI()});
-  socket.on('profile',p=>{myPub=p.pub;$('myElo').textContent=p.elo;syncToFirebase(p);renderLb()});
+  socket.on('profile',p=>{
+    myPub=p.pub;validName=p.name;
+    $('pName').value=validName;names[0]=validName;if(ph=='lobby')$('p0').value=validName;
+    try{localStorage.setItem('sp-name',validName)}catch(e){}
+    $('myElo').textContent=p.elo;syncToFirebase(p);renderLb();
+  });
+  socket.on('name_error',m=>{
+    searching=false;qmUI();qmsg('');
+    if(m&&m.currentName){validName=m.currentName;$('pName').value=validName;names[0]=validName;$('p0').value=validName;}
+    showNameErr('⚠️ '+((m&&m.msg)||'Tên này đã có người sử dụng!'));
+  });
   socket.on('leaderboard_update',d=>{if(!fbDb||!lbData.length){lbData=Array.isArray(d)?d:[];renderLb()}});
-  socket.on('waiting_for_match',()=>qmsg('⏳ Đang chờ người chơi khác…'));
+  socket.on('waiting_for_match',()=>qmsg('⏳ Đang chờ người chơi khác cùng chế độ…'));
   socket.on('match_error',m=>{searching=false;qmsg('⚠️ '+((m&&m.msg)||'Lỗi ghép trận.'));qmUI()});
-  
   socket.on('private_error', m => ns(m.msg || 'Lỗi kết nối phòng.'));
   
   socket.on('match_start',d=>{
@@ -618,10 +730,7 @@ if(socket){
     names[0]=String(d.p1Name).slice(0,16);names[1]=String(d.p2Name).slice(0,16);
     $('p0').value=names[0];$('p1').value=names[1];
     $('n').value=d.spots.length;$('tm').value=d.tm;
-    
-    // Hide Elo if it's a private 6-char room
     [0,1].forEach(i=>{const e=$('e'+i);e.textContent='Elo '+d.elo[i];e.hidden=d.isPrivate;});
-    
     rdy=[true,true];lobbyUI();runCount(d);
   });
   

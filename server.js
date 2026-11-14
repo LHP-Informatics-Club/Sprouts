@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const { Server } = require('socket.io');
 
 const PORT = process.env.PORT || 3000;
-const FIREBASE_DB_URL = (process.env.FIREBASE_DB_URL || '').replace(/\/$/, '');
+const FIREBASE_DB_URL = (process.env.FIREBASE_DB_URL || 'https://sprouts-36491-default-rtdb.asia-southeast1.firebasedatabase.app').replace(/\/$/, '');
 const START_ELO = 500;
 const K_FACTOR = 32;
 const LEADERBOARD_SIZE = 10;
@@ -63,7 +63,27 @@ async function fbSaveUser(pid, rec) {
 
 fbLoadAll();
 
-const cleanName = (x) => String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16) || 'Player';
+const cleanName = (x) => String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16);
+
+// Check if any other account (different pid) already owns this name (case-insensitive)
+function isNameTaken(candidate, excludePid) {
+  if (!candidate) return false;
+  const low = candidate.toLowerCase();
+  for (const [pid, rec] of ratings.entries()) {
+    if (pid !== excludePid && rec && rec.name && rec.name.toLowerCase() === low) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function generateUniqueDefaultName(excludePid) {
+  for (let i = 0; i < 50; i++) {
+    const candidate = 'Player' + (100 + Math.floor(Math.random() * 900));
+    if (!isNameTaken(candidate, excludePid)) return candidate;
+  }
+  return 'Player_' + crypto.randomBytes(2).toString('hex');
+}
 
 function identify(socket, data) {
   const d = data && typeof data === 'object' ? data : {};
@@ -74,14 +94,30 @@ function identify(socket, data) {
   }
   let rec = ratings.get(u.pid);
   if (!rec) {
-    rec = { pub: crypto.randomBytes(4).toString('hex'), name: 'Player', elo: START_ELO, games: 0, wins: 0 };
+    rec = {
+      pub: crypto.randomBytes(4).toString('hex'),
+      name: generateUniqueDefaultName(u.pid),
+      elo: START_ELO,
+      games: 0,
+      wins: 0
+    };
     ratings.set(u.pid, rec);
-  }
-  if (d.name !== undefined) {
-    rec.name = cleanName(d.name);
     fbSaveUser(u.pid, rec);
   }
-  return rec;
+  if (d.name !== undefined) {
+    const desired = cleanName(d.name);
+    if (desired && desired.toLowerCase() !== rec.name.toLowerCase()) {
+      if (isNameTaken(desired, u.pid)) {
+        return { rec, nameConflict: true, attemptedName: desired };
+      }
+      rec.name = desired;
+      fbSaveUser(u.pid, rec);
+    } else if (desired) {
+      rec.name = desired; // Allow case-only tweaks of their own name
+      fbSaveUser(u.pid, rec);
+    }
+  }
+  return { rec, nameConflict: false };
 }
 
 const recOf = (socketId) => (users[socketId] ? ratings.get(users[socketId].pid) : null);
@@ -113,7 +149,6 @@ function finishRoom(room, winnerRole, reason) {
   room.finished = true;
   clearTimeout(room.timer);
 
-  // If this is a private room (6-character code), do not alter Elo points
   if (room.isPrivate) {
     io.to(room.id).emit('elo_result', { void: true, privateMsg: 'Ván giao hữu kết thúc!', winner: winnerRole, reason: reason });
     return;
@@ -176,14 +211,26 @@ io.on('connection', (socket) => {
   socket.emit('leaderboard_update', getLeaderboard());
 
   socket.on('set_name', (data) => {
-    const rec = identify(socket, data);
+    const { rec, nameConflict, attemptedName } = identify(socket, data);
+    if (nameConflict) {
+      socket.emit('name_error', {
+        msg: `Tên "${attemptedName}" đã có người dùng!`,
+        currentName: rec.name
+      });
+    }
     socket.emit('profile', profileOf(rec));
     broadcastLeaderboard();
   });
 
   // --- MULTI-MODE QUICK MATCHMAKING ---
   socket.on('find_match', (data) => {
-    const rec = identify(socket, data);
+    const { rec, nameConflict, attemptedName } = identify(socket, data);
+    if (nameConflict) {
+      return socket.emit('name_error', {
+        msg: `Tên "${attemptedName}" đã có người dùng!`,
+        currentName: rec.name
+      });
+    }
     socket.emit('profile', profileOf(rec));
 
     if (rooms[socket.id]) {
@@ -231,11 +278,13 @@ io.on('connection', (socket) => {
 
   // --- PRIVATE ROOMS (6-CHAR CODE) VIA SOCKET.IO ---
   socket.on('host_private', (data) => {
+    identify(socket, data);
     if(rooms[socket.id] && !rooms[socket.id].finished) leaveRoom(socket);
-    privateRooms[data.code] = { p1: socket.id, n: Number(data.n) || 3, tm: Number(data.tm) || 5 };
+    privateRooms[data.code] = { p1: socket.id, n: Number(data.n) || 5, tm: Number(data.tm) || 3 };
   });
 
   socket.on('join_private', (data) => {
+    identify(socket, data);
     const code = data.code;
     const pr = privateRooms[code];
     if (!pr) return socket.emit('private_error', { msg: 'Không tìm thấy phòng ' + code });
@@ -247,7 +296,7 @@ io.on('connection', (socket) => {
       return socket.emit('private_error', { msg: 'Chủ phòng đã thoát.' });
     }
 
-    delete privateRooms[code]; // Consume the code
+    delete privateRooms[code];
     const p1 = p1Socket;
     const p2 = socket;
 
@@ -255,8 +304,8 @@ io.on('connection', (socket) => {
     p1.join(roomId);
     p2.join(roomId);
 
-    const r1 = identify(p1, {});
-    const r2 = identify(p2, {});
+    const { rec: r1 } = identify(p1, {});
+    const { rec: r2 } = identify(p2, {});
 
     const room = { id: roomId, p1: p1.id, p2: p2.id, finished: false, reports: [null, null], timer: null, reason: 'normal', isPrivate: true };
     rooms[p1.id] = room;
