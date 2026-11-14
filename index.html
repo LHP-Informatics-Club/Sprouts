@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sprouts Online</title>
 <script src="/socket.io/socket.io.js"></script>
-<!-- Firebase SDK (Compat for lightweight single-file drop-in) -->
+<!-- Firebase SDK -->
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <style>
@@ -12,8 +12,6 @@
 *{box-sizing:border-box}
 body{margin:0;padding:clamp(12px,2.5vw,28px);background:var(--desk);color:var(--ink);font:15px/1.45 var(--f);-webkit-font-smoothing:antialiased}
 main{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
-
-/* Top Profile & Nav Bar */
 .topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:4px}
 .avatar{width:38px;height:38px;border-radius:8px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;font-size:1.25rem}
 .prof-box{display:flex;align-items:center;gap:8px}
@@ -24,39 +22,27 @@ main{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 .sp{flex:1}
 .icon-btn{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 12px;font:600 .9rem var(--f);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s,transform .1s}
 .icon-btn:hover{background:var(--card2)}
-
-/* Tooltips */
 [data-tip]{position:relative}
 [data-tip]::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%) scale(.95);background:#111;color:#fff;font:500 .76rem/1.3 var(--f);padding:6px 10px;border-radius:6px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s,transform .15s;z-index:20;box-shadow:0 4px 12px rgba(0,0,0,.35)}
 [data-tip]:hover::after{opacity:1;transform:translateX(-50%) scale(1)}
-
-/* Lobby Grid */
 .chess-grid{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start}
 @media(max-width:740px){.chess-grid{grid-template-columns:1fr}}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:14px}
 .panel h2{font:700 1.15rem/1.2 var(--f);margin:0;display:flex;align-items:center;justify-content:space-between}
 .sub-lbl{font-size:.8rem;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;display:block}
-
-/* Pill Selectors */
 .pills{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pill{background:var(--card2);border:2px solid transparent;color:var(--ink);font:600 .9rem var(--f);padding:9px 6px;border-radius:8px;cursor:pointer;text-align:center;transition:border-color .15s,background .15s}
 .pill:hover:not(:disabled){border-color:var(--mut)}
 .pill.active{border-color:var(--green);background:color-mix(in srgb,var(--green) 14%,var(--card2))}
 .pill:disabled{opacity:.45;cursor:default}
-
-/* Big Green CTA */
 .btn-green{background:var(--green);color:#fff;font:800 1.15rem var(--f);border:none;border-radius:10px;padding:14px 18px;cursor:pointer;box-shadow:0 4px 0 var(--green-sh);transition:background .15s,transform .08s,box-shadow .08s;display:flex;align-items:center;justify-content:center;gap:8px;text-shadow:0 1px 2px rgba(0,0,0,.25)}
 .btn-green:hover:not(:disabled){background:var(--green-h)}
 .btn-green:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 0 var(--green-sh)}
 .btn-green.cancel{background:#e03131;box-shadow:0 4px 0 #9c1f1f}
 .btn-green:disabled{opacity:.5;cursor:default}
-
-/* Secondary Stack Buttons */
 .stack-btn{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font:600 .95rem var(--f);cursor:pointer;display:flex;align-items:center;gap:12px;text-align:left;transition:background .15s,border-color .15s}
 .stack-btn:hover:not(:disabled){border-color:var(--mut);background:color-mix(in srgb,var(--ink) 6%,var(--card2))}
 .stack-btn span.ic{font-size:1.2rem;width:24px;text-align:center}
-
-/* Player Strip & Ready Bar */
 .players{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:560px){.players{grid-template-columns:1fr}}
 .pl{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:10px;transition:border-color .2s,box-shadow .2s}
@@ -71,14 +57,10 @@ main{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 .clk{font-variant-numeric:tabular-nums;font-weight:700;color:var(--mut);min-width:3.4ch;text-align:right}
 .pl.on .clk{color:var(--ink)}.clk.low{color:#ff5252!important;animation:bl 1s infinite}
 @keyframes bl{50%{opacity:.4}}
-
-/* Leaderboard Table */
 .lb-table{width:100%;border-collapse:collapse;font-size:.92rem}
 .lb-table th,.lb-table td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line)}
 .lb-table th{color:var(--mut);font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}
 .lb-table tr.me{background:color-mix(in srgb,var(--green) 15%,transparent);font-weight:700}
-
-/* Game Canvas Sheet */
 #st{min-height:1.4em;font-size:.92rem;color:var(--mut);text-align:center}
 .sheet{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);padding:8px}
 canvas{display:block;width:100%;aspect-ratio:3/2;touch-action:none;border-radius:8px;background:var(--paper);cursor:grab}
@@ -86,8 +68,6 @@ canvas{display:block;width:100%;aspect-ratio:3/2;touch-action:none;border-radius
 .bar button{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 14px;font:600 .9rem var(--f);cursor:pointer}
 .bar button.pri{background:var(--p1);color:#fff;border-color:var(--p1)}
 .bar button:disabled{opacity:.4;cursor:default}
-
-/* Modals / Popups */
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;z-index:50}
 .modal-bg[hidden]{display:none}
 .modal{background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:440px;width:100%;padding:20px;box-shadow:0 16px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:14px}
@@ -96,11 +76,8 @@ canvas{display:block;width:100%;aspect-ratio:3/2;touch-action:none;border-radius
 .close-x{background:transparent;border:0;color:var(--mut);font-size:1.3rem;cursor:pointer;padding:2px 6px}
 .rule-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;color:var(--ink);font-size:.92rem}
 .rule-list li b{color:var(--green)}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
 #rin,#rcode{font:700 1.05rem ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:11ch;text-align:center}
-textarea{width:100%;height:3.8em;padding:6px 8px;font:11px/1.3 ui-monospace,monospace;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;resize:none}
-
-/* Overlays */
 #lot,#cd,#bn{position:absolute;inset:8px;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;z-index:3}
 #lot{background:color-mix(in srgb,var(--paper) 85%,transparent);backdrop-filter:blur(3px);flex-direction:column;gap:14px}
 #cd{background:color-mix(in srgb,var(--card) 90%,transparent);font:700 clamp(1.6rem,5vw,2.4rem) var(--f);pointer-events:none}
@@ -111,7 +88,6 @@ textarea{width:100%;height:3.8em;padding:6px 8px;font:11px/1.3 ui-monospace,mono
 body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,body[data-ph=count] .bar,body[data-ph=play] #lobbyGrid{display:none}
 </style></head><body data-ph="lobby"><main>
 
-<!-- Top Profile & Quick Action Header -->
 <header class="topbar">
   <div class="prof-box">
     <div class="avatar">🌱</div>
@@ -127,7 +103,6 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
   <button class="icon-btn" id="th" data-tip="Đổi giao diện Sáng / Tối"></button>
 </header>
 
-<!-- Active Players Strip -->
 <section class="players">
   <div class="pl" id="c0" style="--c:var(--p1)"><i></i><input id="p0" maxlength="16" value="Player 1" aria-label="Player 1"><em id="t0" hidden></em><button class="rd" id="r0"></button><span class="elo" id="e0" hidden></span><span class="clk" id="k0"></span></div>
   <div class="pl" id="c1" style="--c:var(--p2)"><i></i><input id="p1" maxlength="16" value="Player 2" aria-label="Player 2"><em id="t1" hidden></em><button class="rd" id="r1"></button><span class="elo" id="e1" hidden></span><span class="clk" id="k1"></span></div>
@@ -135,12 +110,9 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
 
 <div id="st" role="status"></div>
 
-<!-- Chess.com Style 2-Column Lobby -->
 <div class="chess-grid" id="lobbyGrid" style="position:relative">
-  <!-- Left Column: Play Controls -->
   <section class="panel">
     <h2>Chơi trực tuyến</h2>
-
     <div>
       <span class="sub-lbl">Thời gian mỗi người</span>
       <div class="pills" id="tmPills">
@@ -150,7 +122,6 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
       </div>
       <input id="tm" type="hidden" value="5">
     </div>
-
     <div>
       <span class="sub-lbl">Số chấm ban đầu</span>
       <div class="pills" id="nPills">
@@ -161,7 +132,7 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
       <select id="n" hidden><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select>
     </div>
 
-    <button id="qb" class="btn-green" disabled data-tip="Ghép tự động qua server (3 chấm, 5 phút, tính Elo)">
+    <button id="qb" class="btn-green" disabled data-tip="Ghép với người dùng chế độ giống bạn (tính Elo)">
       ⚡ Bắt đầu ván đấu
     </button>
     <div id="qm" role="status" style="font-size:.85rem;color:var(--green);text-align:center;min-height:1.2em"></div>
@@ -170,15 +141,13 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
       <span class="ic">🎮</span>
       <div><b>Chơi trên cùng máy</b><div style="font-size:.78rem;color:var(--mut)">Bấm Ready ở thanh người chơi phía trên</div></div>
     </button>
-
-    <button type="button" class="stack-btn" id="friendBtn" data-tip="Tạo mã phòng 6 ký tự hoặc nối P2P">
+    <button type="button" class="stack-btn" id="friendBtn" data-tip="Tạo mã phòng 6 ký tự">
       <span class="ic">🤝</span>
-      <div><b>Chơi với một người bạn</b><div style="font-size:.78rem;color:var(--mut)">Mã phòng 6 số hoặc kết nối trực tiếp</div></div>
+      <div><b>Chơi với bạn (Mã 6 số)</b><div style="font-size:.78rem;color:var(--mut)">Không tính điểm Elo</div></div>
     </button>
     <p id="lm" hidden></p>
   </section>
 
-  <!-- Right Column: Live Leaderboard -->
   <section class="panel" id="lb">
     <h2>
       <span>🏆 Bảng xếp hạng Top 10</span>
@@ -192,13 +161,11 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
   <div id="cd" hidden></div>
 </div>
 
-<!-- Game Board -->
 <div class="sheet" id="sheet">
   <canvas id="c"></canvas>
   <div id="bn" hidden></div>
   <div id="lot" hidden><div class="lr"><span id="l0" style="--c:var(--p1)"></span><span id="l1" style="--c:var(--p2)"></span></div></div>
 </div>
-
 <div class="bar">
   <span class="sp"></span>
   <button id="zo" data-tip="Thu nhỏ">−</button>
@@ -208,45 +175,33 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
   <button id="nw" class="pri">Resign</button>
 </div>
 
-<!-- Popup Modal 1: Concise Rules -->
 <div class="modal-bg" id="helpModal" hidden>
   <div class="modal">
     <div class="modal-hd"><h3>🌱 Luật chơi Sprouts</h3><button class="close-x" data-close="helpModal">✕</button></div>
     <ul class="rule-list">
       <li><b>Nối chấm:</b> Kéo đường cong nối 2 chấm (hoặc nối vòng về chính nó).</li>
       <li><b>Không cắt nhau:</b> Đường vẽ không được cắt đường khác hoặc đi xuyên qua chấm khác.</li>
-      <li><b>Sinh chấm mới:</b> Một chấm mới tự mọc ở giữa đường vừa vẽ.</li>
-      <li><b>Giới hạn 3 dây:</b> Mỗi chấm tối đa 3 đầu dây. Ai hết nước đi hợp lệ hoặc hết giờ sẽ thua!</li>
+      <li><b>Sinh chấm mới:</b> Một chấm tự mọc ở giữa đường vừa vẽ.</li>
+      <li><b>Giới hạn 3 dây:</b> Mỗi chấm tối đa 3 đầu dây. Ai hết nước đi sẽ thua!</li>
     </ul>
   </div>
 </div>
 
-<!-- Popup Modal 2: Play With Friend (Room Code / P2P) -->
 <div class="modal-bg" id="netModal" hidden>
   <div class="modal">
-    <div class="modal-hd"><h3>🤝 Chơi với bạn bè (P2P)</h3><button class="close-x" data-close="netModal">✕</button></div>
+    <div class="modal-hd"><h3>🤝 Chơi với bạn bè</h3><button class="close-x" data-close="netModal">✕</button></div>
     <div class="row">
       <button id="rmk" class="icon-btn" style="background:var(--green);color:#fff;border:0">Tạo phòng</button>
       <span>hoặc</span>
-      <input id="rin" maxlength="40" placeholder="MÃ PHÒNG" autocomplete="off">
+      <input id="rin" maxlength="6" placeholder="MÃ PHÒNG" autocomplete="off">
       <button id="rjn" class="icon-btn">Vào phòng</button>
     </div>
-    <div class="row"><label style="font-size:.85rem;color:var(--mut)"><input type="checkbox" id="stun" checked> Khác mạng Wi-Fi (STUN)</label></div>
-    <div class="row" id="rbox" hidden>
-      <span>Mã:</span><input id="rcode" readonly size="7">
+    <div class="row" id="rbox" hidden style="margin-top:10px">
+      <span>Mã gửi cho bạn:</span><input id="rcode" readonly size="7">
       <button id="rcpy" class="icon-btn">Copy</button>
       <button id="rlnk" class="icon-btn" hidden>Link</button>
-      <button id="rshr" class="icon-btn" hidden>Share</button>
     </div>
-    <p id="ns" role="status" style="margin:0;font-size:.85rem;color:var(--green)"></p>
-    <details id="man" style="font-size:.82rem;color:var(--mut)">
-      <summary style="cursor:pointer;color:var(--ink)">Kết nối thủ công (Copy/Paste mã dài)</summary>
-      <div class="row" style="margin:8px 0"><button id="host" class="icon-btn">Host</button><button id="join" class="icon-btn">Join</button></div>
-      <textarea id="o" readonly placeholder="Mã gửi đi"></textarea>
-      <div class="row"><button id="cp" class="icon-btn">Copy</button><button id="sh" class="icon-btn" hidden>Share</button></div>
-      <textarea id="i" placeholder="Dán mã nhận được vào đây" style="margin-top:6px"></textarea>
-      <div class="row"><button id="pa" class="icon-btn">Paste</button><button id="go" class="icon-btn" disabled>Connect</button></div>
-    </details>
+    <p id="ns" role="status" style="margin-top:8px;font-size:.85rem;color:var(--green);text-align:center"></p>
   </div>
 </div>
 
@@ -255,10 +210,10 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
 const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
 const socket=typeof io!=='undefined'?io({transports:['websocket','polling'],reconnectionDelayMax:5000}):null;
 
-// ---- FIREBASE SETUP  ----
+// ---- FIREBASE CONFIG ----
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyDAE6xnVe4Cr6DDpO67ucpuC5jtePC1KWQ",            // Ví dụ: "AIzaSy..."
-  databaseURL: "https://sprouts-36491-default-rtdb.asia-southeast1.firebasedatabase.app/",       // Ví dụ: "https://sprouts-default-rtdb.asia-southeast1.firebasedatabase.app"
+  apiKey: "AIzaSyDAE6xnVe4Cr6DDpO67ucpuC5jtePC1KWQ",            
+  databaseURL: "https://sprouts-36491-default-rtdb.asia-southeast1.firebasedatabase.app/",       
   projectId: "sprouts-36491"
 };
 let fbDb = null;
@@ -268,9 +223,9 @@ try {
     fbDb = firebase.database();
     $('fbBadge').textContent = '🔥 Firebase Live';
   }
-} catch (e) { console.warn('Firebase chưa cấu hình, dùng Socket.IO RAM:', e); }
+} catch (e) {}
 
-// ---- Popups & Pill UI Logic ----
+// ---- UI Events ----
 $('helpBtn').onclick=()=>$('helpModal').hidden=false;
 $('friendBtn').onclick=()=>$('netModal').hidden=false;
 $('localBtn').onclick=()=>{setRdy(0,!rdy[0]);if(seat<0)setRdy(1,true)};
@@ -290,7 +245,7 @@ document.querySelectorAll('#nPills .pill').forEach(b=>b.onclick=()=>{
 
 const W=900,H=600,R=11,D=2;cv.width=W*D;cv.height=H*D;
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(),pc=p=>css(p?'--p2':'--p1');
-let spots,lines,turn,over,hist,cur,dc,pc2,go=false,tout=false,lim=0,clk=[0,0],last=0,lt=0,hov=-1,me=-1,seat=-1,run=false,fc=0,pan=null,pv=null,cam={x:0,y:0,z:1};
+let spots,lines,turn,over,hist,cur,go=false,tout=false,lim=0,clk=[0,0],last=0,lt=0,hov=-1,me=-1,seat=-1,run=false,fc=0,pan=null,pv=null,cam={x:0,y:0,z:1};
 const names=['Player 1','Player 2'],ptr=new Map();
 let ph='lobby',rdy=[false,false],cdt=0,rz=false,fo=false,srv=false,eloMsg='',rzA=false,ended=false,warned=false,lsec=-1,bt=0,fxr=false,mute=false,ac;const fx=[];
 try{mute=localStorage.getItem('sp-mute')=='1'}catch(e){}
@@ -313,7 +268,7 @@ function burst(x,y,col,n=14,v=2.5,life=700,ring=1){const t=performance.now();if(
 function fxStep(){const now=performance.now();for(let i=fx.length;i--;)if(now-fx[i].t>fx[i].life)fx.splice(i,1);draw();if(fx.length)requestAnimationFrame(fxStep);else fxr=false}
 function satFx(pd,col){let n=0;spots.forEach((s,i)=>{if(i<pd.length&&s.d>=3&&pd[i]<3){n++;burst(s.x,s.y,col)}});const m=spots[spots.length-1];burst(m.x,m.y,col,6,1.2,500,0);snd(n?'sat':'move')}
 function endFx(){const w=turn^1,col=pc(w),mine=seat<0||seat==w;lt++;if(srv&&socket)socket.emit('game_over',{winner:w,reason:rz?'resign':tout?'timeout':fo?'forfeit':'nomoves'});if(tout)snd('buzz');setTimeout(()=>snd(mine?'win':'lose'),tout?500:0);
- banner((rz?'Resigned! ':tout?'Time is up! ':fo?'Opponent left! ':'')+names[w]+' wins!',col,3200);
+ banner((rz?'Resigned! ':tout?'Hết giờ! ':fo?'Đối thủ rời đi! ':'')+names[w]+' thắng!',col,3200);
  for(let k=0;k<6;k++)setTimeout(()=>{const q=wld([Math.random()*W,Math.random()*H]);burst(q[0],q[1],col,18,3,1000)},k*180)}
 
 function setPh(p){ph=p;document.body.dataset.ph=p;lobbyUI()}
@@ -325,13 +280,13 @@ function lobbyUI(){
   $('n').disabled=$('tm').disabled=dis;
   document.querySelectorAll('.pill').forEach(p=>p.disabled=dis);
 }
-function setRdy(i,v){rdy[i]=v;snd(v?'ready':'unready');lobbyUI();info();if(ph=='lobby'&&rdy[0]&&rdy[1]&&seat!=1){send({t:'count'});runCount()}}
+function setRdy(i,v){rdy[i]=v;snd(v?'ready':'unready');lobbyUI();info();if(ph=='lobby'&&rdy[0]&&rdy[1]&&seat!=1){if(!srv)runCount();}}
 function runCount(pre){
   $('netModal').hidden=true;
   setPh('count');const e=$('cd'),b=document.createElement('b');b.textContent='Match begin';e.replaceChildren(b);e.hidden=false;snd('chime');info();
   cdt=setTimeout(()=>{e.hidden=true;if(pre)newGame(pre);else if(seat!=1)newGame()},1100);
 }
-function toLobby(s){if(s){if(srv)leaveSrv(true);else send({t:'lobby'})}clearTimeout(cdt);lt++;$('lot').hidden=$('cd').hidden=$('bn').hidden=true;spots=[];lines=[];hist=[];fx.length=0;over=tout=rz=fo=go=false;eloMsg='';cur=null;rdy=[false,false];setPh('lobby');info();draw()}
+function toLobby(s){if(s){if(srv)leaveSrv(true);}clearTimeout(cdt);lt++;$('lot').hidden=$('cd').hidden=$('bn').hidden=true;spots=[];lines=[];hist=[];fx.length=0;over=tout=rz=fo=go=false;eloMsg='';cur=null;rdy=[false,false];setPh('lobby');info();draw()}
 function resign(i){if(over||ph!='play')return;lt++;$('lot').hidden=true;go=true;turn=i;rz=true;over=true;tout=false;cur=null;info();draw()}
 const lives=s=>3-s.d,len=P=>P.reduce((t,q,i)=>i?t+Math.hypot(q[0]-P[i-1][0],q[1]-P[i-1][1]):0,0);
 const cr=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
@@ -351,7 +306,7 @@ function newGame(pre){if(!pre)cancelSearch();
     const p={x:(Math.random()-.5)*(W-140),y:(Math.random()-.5)*(H-140),d:0};
     if(spots.every(s=>Math.hypot(s.x-p.x,s.y-p.y)>(t>1000?70:130)))spots.push(p);
   }
-  cam={x:0,y:0,z:1};info();draw();if(!pre)send({t:'state',s:pack(),lot:1});lottery(turn);
+  cam={x:0,y:0,z:1};info();draw();if(!pre&&!srv){lottery(turn);}
 }
 function lottery(target){
   const o=$('lot'),sp=[$('l0'),$('l1')],tk=++lt;go=false;o.hidden=false;
@@ -414,7 +369,9 @@ function commit(k){
   }
   const e1={p:[...P.slice(0,i+1),m],a:s,b:ni,c:turn},e2={p:[m,...P.slice(i+1)],a:ni,b:k,c:turn};
   spots[s].d++;spots[k].d++;spots.push({x:m[0],y:m[1],d:2});lines.push(e1,e2);rs(e1,10);rs(e2,10);satFx(pd,pc(turn));
-  cur=null;turn^=1;last=performance.now();over=!movesLeft();send({t:'state',s:pack()});info();draw();wake();
+  cur=null;turn^=1;last=performance.now();over=!movesLeft();
+  if(srv) socket.emit('game_action', {t:'state', s:JSON.stringify({spots,lines,turn,over,tout,clk,lim,n:+$('n').value})});
+  info();draw();wake();
 }
 
 const bad=(p,self)=>lines.some(l=>l!=self&&l.p.some((q,i)=>i&&p.some((r,j)=>j&&cross(p[j-1],r,l.p[i-1],q))));
@@ -558,128 +515,15 @@ cv.onpointerleave=()=>{if(hov>=0&&!cur){hov=-1;draw()}};
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(pos(e),cam.z*Math.exp(-e.deltaY*.0015));draw()},{passive:false});
 $('zi').onclick=()=>{zoomAt([W/2,H/2],cam.z*1.3);draw()};$('zo').onclick=()=>{zoomAt([W/2,H/2],cam.z/1.3);draw()};$('ft').onclick=fit;
 $('un').onclick=undo;
-$('nw').onclick=()=>{if(over||ph!='play'){toLobby(1);return}if(!rzA){rzA=true;setTimeout(()=>{rzA=false;info()},3000);info();return}rzA=false;const i=seat>=0?seat:turn;send({t:'resign',i});resign(i)};
-$('n').onchange=$('tm').onchange=()=>{rdy=[false,false];send({t:'cfg',n:$('n').value,tm:$('tm').value});lobbyUI();info()};
-[0,1].forEach(i=>$('r'+i).onclick=()=>{if(ph=='lobby'){send({t:'rdy',i,v:!rdy[i]});setRdy(i,!rdy[i])}});
+$('nw').onclick=()=>{if(over||ph!='play'){toLobby(1);return}if(!rzA){rzA=true;setTimeout(()=>{rzA=false;info()},3000);info();return}rzA=false;const i=seat>=0?seat:turn;if(srv)socket.emit('game_action',{t:'resign',i});resign(i)};
+$('n').onchange=$('tm').onchange=()=>{if(!srv){rdy=[false,false];lobbyUI();info()}};
+[0,1].forEach(i=>$('r'+i).onclick=()=>{if(ph=='lobby'&&!srv){setRdy(i,!rdy[i])}});
 $('mu').onclick=()=>{setMute(!mute);snd('ready')};
 addEventListener('resize',draw);
 
-[0,1].forEach(i=>$('p'+i).oninput=e=>{names[i]=e.target.value.trim()||'Player '+(i+1);info();send({t:'name',i,v:names[i]})});
+[0,1].forEach(i=>$('p'+i).oninput=e=>{names[i]=e.target.value.trim()||'Player '+(i+1);info();if(srv)socket.emit('game_action',{t:'name',i,v:names[i]})});
 
-// ---- WebRTC P2P & Room Codes ----
-const pack=()=>JSON.stringify({spots,lines,turn,over,tout,clk,lim,n:+$('n').value});
-const send=o=>{if(srv&&socket)socket.emit('game_action',o);else if(dc&&dc.readyState=='open')dc.send(JSON.stringify(o))};
-const ns=t=>$('ns').textContent=t;
-const lock=()=>{$('un').disabled=seat>=0;lobbyUI()};
-const ice=()=>new Promise(r=>{if(pc2.iceGatheringState=='complete')return r();pc2.onicegatheringstatechange=()=>pc2.iceGatheringState=='complete'&&r();setTimeout(r,5000)});
-let stunOn=true;
-const b64u=b=>{let t='';new Uint8Array(b).forEach(c=>t+=String.fromCharCode(c));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
-const unb64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return Uint8Array.from(atob(t),c=>c.charCodeAt(0))};
-const pipe=async(d,S)=>new Response(new Blob([d]).stream().pipeThrough(S)).arrayBuffer();
-const code=async()=>{const j=JSON.stringify({type:pc2.localDescription.type,sdp:pc2.localDescription.sdp,stun:stunOn?1:0});
-  if(window.CompressionStream){try{return 'S1.'+b64u(await pipe(j,new CompressionStream('deflate-raw')))}catch(e){}}return btoa(j)};
-const dec=async c=>c.startsWith('S1.')?JSON.parse(new TextDecoder().decode(await pipe(unb64u(c.slice(3)),new DecompressionStream('deflate-raw')))):JSON.parse(atob(c));
-const getCode=t=>{t=(t||'').trim();const m=t.match(/S1\.[\w-]+/)||t.match(/[A-Za-z0-9+\/=]{80,}/);return m?m[0]:t};
-const canLink=/^https?:$/.test(location.protocol);let shareMsg='';
-const copy=async(t,el)=>{try{await navigator.clipboard.writeText(t);return true}catch(e){try{(el||$('o')).select();return document.execCommand('copy')}catch(e2){return false}}};
-async function present(txt,msg,what){$('o').value=txt;$('sh').hidden=!navigator.share;shareMsg=what;const ok=await copy(txt);ns(msg+(ok?' (Đã copy)':' Bấm Copy.'))}
-function mk(){
-  if(pc2){pc2.close();dc=null;seat=-1;lock()}
-  stunOn=$('stun').checked;pc2=new RTCPeerConnection({iceServers:stunOn?[{urls:'stun:stun.l.google.com:19302'}]:[]});
-  pc2.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc2.connectionState))drop()};
-  $('o').value='';$('i').value='';$('go').disabled=false;
-}
-function wire(c){
-  dc=c;
-  c.onopen=()=>{cancelSearch();closeRel();hideRoom();seat=me;lock();ns('Đã kết nối! Bấm Ready ở trên để bắt đầu.');toLobby();$('netModal').hidden=true;send({t:'name',i:me,v:names[me]});if(me==0)send({t:'cfg',n:$('n').value,tm:$('tm').value})};
-  c.onmessage=recv;c.onclose=drop;
-}
-function drop(){if(seat<0||srv)return;dc=null;seat=-1;rdy=[false,false];lock();ns('Đã ngắt kết nối P2P.');if(ph=='count')toLobby();else info()}
-function recv(e){try{handle(JSON.parse(e.data))}catch(err){}}
-function handle(m){
-  try{
-    if(m.t=='name'&&(m.i===0||m.i===1)){names[m.i]=String(m.v).slice(0,16);$('p'+m.i).value=names[m.i];info()}
-    else if(m.t=='rdy'&&(m.i===0||m.i===1)&&m.i!=seat)setRdy(m.i,!!m.v);
-    else if(m.t=='cfg'){$('n').value=m.n;$('tm').value=m.tm;rdy=[false,false];lobbyUI();info()}
-    else if(m.t=='count'){if(ph=='lobby')runCount()}
-    else if(m.t=='lobby')toLobby();
-    else if(m.t=='resign'&&(m.i===0||m.i===1))resign(m.i);
-    else if(m.t=='state'){
-      const o=JSON.parse(m.s),pd=spots.map(q=>q.d);({spots,lines,turn,over,tout,clk,lim}=o);$('n').value=o.n;$('tm').value=lim/60000;hist=[];cur=null;last=performance.now();
-      if(m.lot){clearTimeout(cdt);$('cd').hidden=true;rz=ended=warned=false;lsec=-1;cam={x:0,y:0,z:1};setPh('play');lottery(turn)}else{lt++;$('lot').hidden=true;go=true;if(spots.length>pd.length)satFx(pd,pc(turn^1))}
-      info();draw();wake();
-    }
-  }catch(err){}
-}
-$('host').onclick=async()=>{
-  closeRel();hideRoom();room='';mk();me=0;wire(pc2.createDataChannel('g'));$('go').textContent='Connect';ns('Đang tạo mã…');
-  await pc2.setLocalDescription(await pc2.createOffer());await ice();
-  const c=await code();
-  await present(canLink?location.href.split('#')[0]+'#join='+c:c,'Gửi mã này cho bạn, sau đó dán mã trả lời vào ô dưới.','Join Sprouts:');
-  $('go').onclick=async()=>{const b=$('go');b.disabled=true;try{const o=await dec(getCode($('i').value));await pc2.setRemoteDescription({type:o.type,sdp:o.sdp});ns('Đang kết nối…')}catch(err){b.disabled=false;ns('Mã không hợp lệ.')}};
-};
-function setupJoin(){
-  mk();me=1;pc2.ondatachannel=e=>wire(e.channel);$('go').textContent='Create reply';
-  $('go').onclick=async()=>{
-    const b=$('go');b.disabled=true;
-    try{
-      const o=await dec(getCode($('i').value));
-      await pc2.setRemoteDescription({type:o.type,sdp:o.sdp});
-      await pc2.setLocalDescription(await pc2.createAnswer());ns('Đang tạo mã trả lời…');await ice();
-      const rc=await code();
-      if(room){await relayPub('answer',rc);closeRel();ns('Đã tìm thấy chủ phòng. Đang nối…')}
-      else await present(rc,'Gửi mã trả lời này lại cho Host.','Reply code:');
-    }catch(err){b.disabled=false;ns('Mã mời không hợp lệ.')}
-  };
-}
-$('join').onclick=()=>{closeRel();hideRoom();room='';setupJoin();ns('Dán mã của Host vào ô dưới.')};
-let at;const auto=()=>{clearTimeout(at);at=setTimeout(()=>{
-  if(getCode($('i').value).length<60)return;
-  if(!pc2){const v=$('i').value;room='';setupJoin();$('i').value=v}
-  if(!$('go').disabled)$('go').click();
-},150)};
-$('i').addEventListener('input',auto);
-$('pa').onclick=async()=>{try{$('i').value=await navigator.clipboard.readText();auto()}catch(e){ns('Hãy dán thủ công vào ô.')}};
-$('cp').onclick=async()=>{await copy($('o').value)};
-
-const RELAY='https://ntfy.sh',ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-let room='',es=null,jt=0;
-const newRoom=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(x=>ALPH[x%ALPH.length]).join('');
-const topic=()=>'sprouts-room-'+room;
-const closeRel=()=>{clearTimeout(jt);if(es){es.close();es=null}};
-const showRoom=()=>{$('rcode').value=room;$('rbox').hidden=false;$('rlnk').hidden=!canLink;$('rshr').hidden=!navigator.share};
-const hideRoom=()=>{$('rbox').hidden=true};
-const relayPub=async(k,c)=>{const r=await fetch(RELAY+'/'+topic(),{method:'POST',body:JSON.stringify({k,c})});if(!r.ok)throw new Error('relay')};
-function relaySub(h){
-  closeRel();let ok=false;const e=es=new EventSource(RELAY+'/'+topic()+'/sse?since=all');
-  e.onopen=()=>{ok=true};
-  e.onmessage=ev=>{try{const d=JSON.parse(ev.data);if(d.event==='message')h(JSON.parse(d.message))}catch(x){}};
-  e.onerror=()=>{if(!ok&&es===e){closeRel();ns('Không kết nối được relay.')}};
-}
-async function hostRoom(){
-  closeRel();mk();me=0;room=newRoom();const p=pc2;wire(p.createDataChannel('g'));
-  showRoom();ns('Đang mở phòng…');
-  await p.setLocalDescription(await p.createOffer());await ice();
-  if(p!==pc2)return;
-  const c=await code();let used=false;
-  relaySub(async m=>{
-    if(m.k!=='answer'||used||p!==pc2)return;used=true;
-    try{const o=await dec(m.c);await p.setRemoteDescription({type:o.type,sdp:o.sdp});closeRel();ns('Đang kết nối với bạn…')}catch(e){used=false}
-  });
-  try{await relayPub('offer',c);ns('Phòng đã mở! Gửi mã 6 ký tự cho bạn.')}catch(e){closeRel();ns('Lỗi mạng relay.')}
-}
-function joinRoom(raw){
-  raw=String(raw||'');const m=raw.match(/room=([A-Za-z0-9]{6})/),c=(m?m[1]:raw).toUpperCase().replace(/[^A-Z0-9]/g,'');
-  if(c.length!==6){ns('Mã phòng gồm 6 ký tự.');return}
-  closeRel();hideRoom();setupJoin();room=c;let got=false;$('rin').value=c;
-  ns('Đang tìm phòng '+c+'…');
-  relaySub(m=>{if(m.k!=='offer'||got)return;got=true;clearTimeout(jt);$('i').value=m.c;$('go').click()});
-  jt=setTimeout(()=>{if(!got){closeRel();ns('Không tìm thấy phòng '+c+'.')}},8000);
-}
-$('rmk').onclick=hostRoom;$('rjn').onclick=()=>joinRoom($('rin').value);
-$('rcpy').onclick=()=>copy(room,$('rcode'));
-
-// ---- Quick Match (Socket.IO) + Firebase Realtime Sync ----
+// ---- Socket.IO Matchmaking & Private Rooms ----
 let searching=false,myPub='',lbData=[];
 const pid=(()=>{let v='';try{v=localStorage.getItem('sp-pid')||''}catch(e){}
   if(!/^[A-Za-z0-9_-]{8,64}$/.test(v)){v=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('sp-pid',v)}catch(e){}}
@@ -687,12 +531,11 @@ const pid=(()=>{let v='';try{v=localStorage.getItem('sp-pid')||''}catch(e){}
 {let n='';try{n=localStorage.getItem('sp-name')||''}catch(e){}$('pName').value=n||'Player'+(100+Math.floor(Math.random()*900));names[0]=$('pName').value;$('p0').value=names[0]}
 const myName=()=>($('pName').value.trim()||'Player').slice(0,16);
 const qmsg=t=>{$('qm').textContent=t||''};
+const ns=t=>$('ns').textContent=t;
 
 function syncToFirebase(rec){
   if(!fbDb||!rec||!rec.pub)return;
-  try{
-    fbDb.ref('users/'+pid).update({pub:rec.pub,name:rec.name,elo:rec.elo,games:rec.games||0,updatedAt:Date.now()});
-  }catch(e){}
+  try{ fbDb.ref('users/'+pid).update({pub:rec.pub,name:rec.name,elo:rec.elo,games:rec.games||0,updatedAt:Date.now()}); }catch(e){}
 }
 if(fbDb){
   fbDb.ref('users').orderByChild('elo').limitToLast(10).on('value',snap=>{
@@ -708,14 +551,14 @@ function qmUI(){
   b.classList.toggle('cancel',searching);
   b.disabled=!ok||(!searching&&(seat>=0||ph!='lobby'));
   $('pName').disabled=searching;
-  $('sv').textContent=!socket?'⚪ Chế độ Offline P2P':ok?'🟢 Máy chủ Online':'🟠 Đang kết nối…';
+  $('sv').textContent=!socket?'⚪ Chế độ Offline':ok?'🟢 Đang kết nối máy chủ':'🟠 Đang kết nối…';
 }
 function cancelSearch(){if(!searching)return;searching=false;if(socket)socket.emit('cancel_match');qmsg('');qmUI()}
 function leaveSrv(emit){
   if(!srv)return;srv=false;
   if(emit&&socket)socket.emit('leave_match');
   seat=me=-1;names[0]=myName();names[1]='Player 2';$('p0').value=names[0];$('p1').value=names[1];
-  [0,1].forEach(i=>$('e'+i).hidden=true);lock();
+  [0,1].forEach(i=>$('e'+i).hidden=true);lobbyUI();
 }
 function renderLb(){
   const tb=$('lbBody');tb.replaceChildren();
@@ -724,14 +567,38 @@ function renderLb(){
     [i+1,(u.online?'🟢 ':'')+u.name,u.elo,u.games||0].forEach((v,k)=>{const td=tr.insertCell();td.textContent=v;if(k==2)td.style.fontWeight='700'})});
 }
 $('pName').onchange=()=>{try{localStorage.setItem('sp-name',myName())}catch(e){}names[0]=myName();$('p0').value=names[0];if(socket&&socket.connected)socket.emit('set_name',{pid,name:myName()})};
+
 $('qb').onclick=()=>{
   if(!socket||!socket.connected)return;
   if(!searching){
-    $('pName').onchange();searching=true;qmsg('🔍 Đang tìm đối thủ xứng tầm…');
+    $('pName').onchange();searching=true;qmsg('🔍 Đang tìm đối thủ...');
     socket.emit('find_match',{pid,name:myName(),tm:+$('tm').value,n:+$('n').value});
   }else{searching=false;socket.emit('cancel_match');qmsg('')}
   qmUI();
 };
+
+// 6-Character Private Room Setup via Socket.IO
+const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+let room='';
+const newRoom=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(x=>ALPH[x%ALPH.length]).join('');
+const copy=async(t,el)=>{try{await navigator.clipboard.writeText(t);return true}catch(e){try{(el||$('o')).select();return document.execCommand('copy')}catch(e2){return false}}};
+
+$('rmk').onclick=()=>{
+  if(!socket||!socket.connected) return ns('Lỗi: Cần kết nối máy chủ để tạo phòng.');
+  room=newRoom();
+  socket.emit('host_private', { code: room, n: +$('n').value, tm: +$('tm').value });
+  $('rcode').value=room; $('rbox').hidden=false;
+  ns('Phòng đã mở! Gửi mã 6 ký tự cho bạn.');
+};
+$('rjn').onclick=()=>{
+  if(!socket||!socket.connected) return ns('Lỗi: Cần kết nối máy chủ để vào phòng.');
+  let c=$('rin').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(c.length!==6) return ns('Mã phòng gồm 6 ký tự.');
+  room=c; ns('Đang tìm phòng '+c+'…');
+  socket.emit('join_private', { code: c });
+};
+$('rcpy').onclick=()=>copy(room,$('rcode'));
+
 if(socket){
   socket.on('connect',()=>{socket.emit('set_name',{pid,name:myName()});qmUI()});
   socket.on('connect_error',qmUI);
@@ -740,20 +607,44 @@ if(socket){
   socket.on('leaderboard_update',d=>{if(!fbDb||!lbData.length){lbData=Array.isArray(d)?d:[];renderLb()}});
   socket.on('waiting_for_match',()=>qmsg('⏳ Đang chờ người chơi khác…'));
   socket.on('match_error',m=>{searching=false;qmsg('⚠️ '+((m&&m.msg)||'Lỗi ghép trận.'));qmUI()});
+  
+  socket.on('private_error', m => ns(m.msg || 'Lỗi kết nối phòng.'));
+  
   socket.on('match_start',d=>{
-    toLobby();searching=false;qmsg('');closeRel();hideRoom();
+    toLobby();searching=false;qmsg('');
     srv=true;seat=me=d.role;
     names[0]=String(d.p1Name).slice(0,16);names[1]=String(d.p2Name).slice(0,16);
     $('p0').value=names[0];$('p1').value=names[1];
     $('n').value=d.spots.length;$('tm').value=d.tm;
-    [0,1].forEach(i=>{const e=$('e'+i);e.textContent='Elo '+d.elo[i];e.hidden=false});
-    rdy=[true,true];lock();runCount(d);
+    
+    // Hide Elo if it's a private 6-char room
+    [0,1].forEach(i=>{const e=$('e'+i);e.textContent='Elo '+d.elo[i];e.hidden=d.isPrivate;});
+    
+    rdy=[true,true];lobbyUI();runCount(d);
   });
-  socket.on('game_action',m=>{if(srv&&m&&typeof m=='object')handle(m)});
+  
+  socket.on('game_action',m=>{
+    if(!srv||!m||typeof m!=='object') return;
+    if(m.t=='name'&&(m.i===0||m.i===1)){names[m.i]=String(m.v).slice(0,16);$('p'+m.i).value=names[m.i];info()}
+    else if(m.t=='resign'&&(m.i===0||m.i===1))resign(m.i);
+    else if(m.t=='state'){
+      const o=JSON.parse(m.s),pd=spots.map(q=>q.d);({spots,lines,turn,over,tout,clk,lim}=o);
+      $('n').value=o.n;$('tm').value=lim/60000;hist=[];cur=null;last=performance.now();
+      if(m.lot){clearTimeout(cdt);$('cd').hidden=true;rz=ended=warned=false;lsec=-1;cam={x:0,y:0,z:1};setPh('play');lottery(turn)}
+      else{lt++;$('lot').hidden=true;go=true;if(spots.length>pd.length)satFx(pd,pc(turn^1))}
+      info();draw();wake();
+    }
+  });
+
   socket.on('elo_result',r=>{
-    if(!srv||seat<0||!r||r.void)return;
-    [0,1].forEach(i=>{const e=$('e'+i);e.textContent='Elo '+r.elo[i];e.hidden=false});
+    if(!srv||seat<0||!r)return;
     if(ph=='play'&&!over){over=true;turn=r.winner^1;cur=null;lt++;$('lot').hidden=true;go=true;rz=r.reason=='resign';tout=r.reason=='timeout';fo=r.reason=='forfeit'}
+    if(r.void){
+      eloMsg=r.privateMsg||'Không tính Elo.';
+      info();draw();
+      return;
+    }
+    [0,1].forEach(i=>{const e=$('e'+i);e.textContent='Elo '+r.elo[i];e.hidden=false});
     const d=r.delta[seat];eloMsg='Elo: '+r.elo[seat]+' ('+(d>=0?'+':'')+d+')';
     $('myElo').textContent=r.elo[seat];
     info();draw();
@@ -769,5 +660,4 @@ let t0;try{t0=localStorage.getItem('sp-theme')}catch(e){}
 th(t0||'dark');
 setInterval(clockTick,200);
 spots=[];lines=[];hist=[];turn=0;over=false;setMute(mute);setPh('lobby');info();draw();
-{const r=location.hash.match(/room=([A-Za-z0-9]{6})/);if(r){history.replaceState(null,'',location.href.split('#')[0]);$('netModal').hidden=false;joinRoom(r[1])}}
 </script></body></html>
