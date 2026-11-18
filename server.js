@@ -134,6 +134,18 @@ function getLeaderboard() {
 }
 const broadcastLeaderboard = () => io.emit('leaderboard_update', getLeaderboard());
 
+// Modes that currently have a player waiting for an opponent
+function queueList() {
+  const out = [];
+  for (const [k, s] of waitingPlayers.entries()) {
+    if (!s || !s.connected) { waitingPlayers.delete(k); continue; }
+    const [n, tm] = k.split('_').map(Number), r = recOf(s.id);
+    if (r) out.push({ n, tm, name: r.name, elo: r.elo, pub: r.pub });
+  }
+  return out.sort((a, b) => a.n - b.n || a.tm - b.tm);
+}
+const broadcastQueue = () => io.emit('queue_update', queueList());
+
 function generateSpots(n) {
   const spots = [];
   const W = 900, H = 600;
@@ -188,6 +200,18 @@ function voidRoom(room) {
   io.to(room.id).emit('elo_result', { void: true, privateMsg: 'Không tính Elo (Lỗi đồng bộ).', winner: 0, reason: 'nomoves' });
 }
 
+function startRematch(room) {
+  const p1 = io.sockets.sockets.get(room.p1), p2 = io.sockets.sockets.get(room.p2);
+  const r1 = recOf(room.p1), r2 = recOf(room.p2);
+  if (!p1 || !p2 || !r1 || !r2) return;
+  clearTimeout(room.timer);
+  room.finished = false; room.reports = [null, null]; room.timer = null; room.reason = 'normal'; room.rm = [false, false];
+  const md = { roomId: room.id, spots: generateSpots(room.n), lines: [], turn: Math.random() < 0.5 ? 0 : 1, tm: room.tm,
+    p1Name: r1.name, p2Name: r2.name, elo: [r1.elo, r2.elo], isPrivate: room.isPrivate };
+  p1.emit('match_start', { ...md, role: 0, opponent: r2.name });
+  p2.emit('match_start', { ...md, role: 1, opponent: r1.name });
+}
+
 function leaveRoom(socket) {
   const room = rooms[socket.id];
   if (!room) return;
@@ -209,6 +233,7 @@ function leaveRoom(socket) {
 
 io.on('connection', (socket) => {
   socket.emit('leaderboard_update', getLeaderboard());
+  socket.emit('queue_update', queueList());
 
   socket.on('set_name', (data) => {
     const { rec, nameConflict, attemptedName } = identify(socket, data);
@@ -253,12 +278,13 @@ io.on('connection', (socket) => {
       }
       waitingPlayers.delete(modeKey);
       
+      broadcastQueue();
       const p1 = wp;
       const p2 = socket;
       const roomId = 'room_' + p1.id + '_' + p2.id;
       p1.join(roomId);
       p2.join(roomId);
-      const room = { id: roomId, p1: p1.id, p2: p2.id, finished: false, reports: [null, null], timer: null, reason: 'normal', isPrivate: false };
+      const room = { id: roomId, p1: p1.id, p2: p2.id, finished: false, reports: [null, null], timer: null, reason: 'normal', isPrivate: false, n, tm, rm: [false, false] };
       rooms[p1.id] = room;
       rooms[p2.id] = room;
 
@@ -268,12 +294,13 @@ io.on('connection', (socket) => {
       p2.emit('match_start', { ...matchData, role: 1, opponent: r1.name });
     } else {
       waitingPlayers.set(modeKey, socket);
+      broadcastQueue();
       socket.emit('waiting_for_match');
     }
   });
 
   socket.on('cancel_match', () => {
-    for(let [k,v] of waitingPlayers.entries()){ if(v.id === socket.id) waitingPlayers.delete(k); }
+    for(let [k,v] of waitingPlayers.entries()){ if(v.id === socket.id) waitingPlayers.delete(k); } broadcastQueue();
   });
 
   // --- PRIVATE ROOMS (6-CHAR CODE) VIA SOCKET.IO ---
@@ -307,7 +334,7 @@ io.on('connection', (socket) => {
     const { rec: r1 } = identify(p1, {});
     const { rec: r2 } = identify(p2, {});
 
-    const room = { id: roomId, p1: p1.id, p2: p2.id, finished: false, reports: [null, null], timer: null, reason: 'normal', isPrivate: true };
+    const room = { id: roomId, p1: p1.id, p2: p2.id, finished: false, reports: [null, null], timer: null, reason: 'normal', isPrivate: true, n: pr.n, tm: pr.tm, rm: [false, false] };
     rooms[p1.id] = room;
     rooms[p2.id] = room;
 
@@ -342,10 +369,24 @@ io.on('connection', (socket) => {
     }
   });
 
+  // Both players must ask for a rematch (either can withdraw the request)
+  socket.on('rematch', (data) => {
+    const room = rooms[socket.id];
+    if (!room || !room.finished) return;
+    const role = room.p1 === socket.id ? 0 : 1;
+    const other = io.sockets.sockets.get(role === 0 ? room.p2 : room.p1);
+    if (!other) return;
+    room.rm = room.rm || [false, false];
+    room.rm[role] = !!(data && data.on);
+    if (room.rm[0] && room.rm[1]) return startRematch(room);
+    socket.emit('rematch_state', { me: room.rm[role], opp: room.rm[role ^ 1] });
+    other.emit('rematch_state', { me: room.rm[role ^ 1], opp: room.rm[role] });
+  });
+
   socket.on('leave_match', () => leaveRoom(socket));
 
   socket.on('disconnect', () => {
-    for(let [k,v] of waitingPlayers.entries()){ if(v.id === socket.id) waitingPlayers.delete(k); }
+    for(let [k,v] of waitingPlayers.entries()){ if(v.id === socket.id) waitingPlayers.delete(k); } broadcastQueue();
     for(let k in privateRooms){ if(privateRooms[k].p1 === socket.id) delete privateRooms[k]; }
     leaveRoom(socket);
     

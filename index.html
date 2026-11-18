@@ -98,6 +98,7 @@ canvas{display:block;width:100%;aspect-ratio:3/2;touch-action:none;border-radius
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 #lot[hidden],#cd[hidden],#bn[hidden]{display:none}
 body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,body[data-ph=count] .bar,body[data-ph=play] #lobbyGrid{display:none}
+#qList{display:flex;flex-direction:column;gap:6px}#qList .pill{text-align:left;padding:8px 10px;font-size:.85rem}#qList .none{color:var(--mut);font-size:.85rem}
 </style></head><body data-ph="lobby"><main>
 
 <header class="topbar">
@@ -144,6 +145,7 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
       <select id="n" hidden><option>3</option><option selected>5</option><option>7</option></select>
     </div>
 
+    <div><span class="sub-lbl">Đang chờ đối thủ</span><div id="qList"></div></div>
     <button id="qb" class="btn-green" disabled data-tip="Ghép với người dùng chế độ giống bạn (tính Elo)">
       ⚡ Bắt đầu ván đấu
     </button>
@@ -191,7 +193,7 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
   <button id="zi" data-tip="Phóng to">+</button>
   <button id="ft" data-tip="Căn giữa toàn bộ hình">Fit</button>
   <button id="un">Undo</button>
-  <button id="nw" class="pri">Resign</button>
+  <button id="rm" class="pri" hidden>🔁 Tái đấu</button><button id="nw" class="pri">Resign</button>
 </div>
 
 <div class="modal-bg" id="helpModal" hidden>
@@ -265,7 +267,7 @@ const W=900,H=600,R=11,D=2;cv.width=W*D;cv.height=H*D;
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(),pc=p=>css(p?'--p2':'--p1');
 let spots,lines,turn,over,hist,cur,go=false,tout=false,lim=0,clk=[0,0],last=0,lt=0,hov=-1,me=-1,seat=-1,run=false,fc=0,pan=null,pv=null,cam={x:0,y:0,z:1};
 const names=['Player 1','Player 2'],ptr=new Map();
-let ph='lobby',rdy=[false,false],cdt=0,rz=false,fo=false,srv=false,eloMsg='',rzA=false,ended=false,warned=false,lsec=-1,bt=0,fxr=false,mute=false,ac;const fx=[];
+let rmS=0,rmOK=false,heat=0,qData=[],ph='lobby',rdy=[false,false],cdt=0,rz=false,fo=false,srv=false,eloMsg='',rzA=false,ended=false,warned=false,lsec=-1,bt=0,fxr=false,mute=false,ac;const fx=[];
 try{mute=localStorage.getItem('sp-mute')=='1'}catch(e){}
 
 function tone(f,d=.12,ty='sine',v=.15,at=0,f2){if(mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume();const t=ac.currentTime+at,o=ac.createOscillator(),a=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(v,t+.01);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a);a.connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
@@ -313,8 +315,12 @@ function runCount(pre){
   setPh('count');const e=$('cd'),b=document.createElement('b');b.textContent='⚔️ Ván đấu bắt đầu!';e.replaceChildren(b);e.hidden=false;snd('chime');info();
   cdt=setTimeout(()=>{e.hidden=true;if(pre)newGame(pre);else if(seat!=1)newGame()},1050);
 }
-function toLobby(s){if(s){if(srv)leaveSrv(true);}clearTimeout(cdt);lt++;$('lot').hidden=$('cd').hidden=$('bn').hidden=true;spots=[];lines=[];hist=[];fx.length=0;over=tout=rz=fo=go=false;eloMsg='';cur=null;rdy=[false,false];setPh('lobby');info();draw()}
+function toLobby(s){if(s){if(srv)leaveSrv(true);}clearTimeout(cdt);lt++;$('lot').hidden=$('cd').hidden=$('bn').hidden=true;spots=[];lines=[];hist=[];fx.length=0;over=tout=rz=fo=go=false;rmOK=false;rmS=0;eloMsg='';cur=null;rdy=[false,false];setPh('lobby');info();draw()}
 function resign(i){if(over||ph!='play')return;lt++;$('lot').hidden=true;go=true;turn=i;rz=true;over=true;tout=false;cur=null;info();draw()}
+function rmUI(){
+  const b=$('rm');b.hidden=!(over&&ph=='play'&&(!srv||(rmOK&&seat>=0)));
+  b.textContent=!srv?'🔁 Tái đấu':rmS==1?'⏳ Chờ đối thủ… (bấm để hủy)':rmS==2?'✅ Chấp nhận tái đấu':'🔁 Tái đấu';
+}
 const lives=s=>3-s.d,len=P=>P.reduce((t,q,i)=>i?t+Math.hypot(q[0]-P[i-1][0],q[1]-P[i-1][1]):0,0);
 const cr=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 const cross=(a,b,c,d)=>cr(a,b,c)*cr(a,b,d)<0&&cr(c,d,a)*cr(c,d,b)<0;
@@ -332,7 +338,7 @@ function newGame(pre){
   if(!pre)cancelSearch();
   const n=pre?pre.spots.length:+$('n').value;spots=[];lines=[];hist=[];over=tout=false;cur=null;rz=fo=ended=warned=false;eloMsg='';lsec=-1;fx.length=0;setPh('play');
   lim=Math.round(Math.max(0,+$('tm').value||0)*60000);clk=[lim,lim];turn=pre?pre.turn:Math.random()<.5?0:1;
-  if(pre)pre.spots.forEach(p=>spots.push({x:p.x,y:p.y,d:0}));
+  if(pre)pre.spots.forEach(p=>spots.push({x:p.x,y:p.y,d:0,hx:p.x,hy:p.y}));
   for(let t=0;spots.length<n&&t<2000;t++){
     const p={x:(Math.random()-.5)*(W-140),y:(Math.random()-.5)*(H-140),d:0};
     if(spots.every(s=>Math.hypot(s.x-p.x,s.y-p.y)>(t>1000?70:130)))spots.push(p);
@@ -387,7 +393,7 @@ function clockTick(){
 }
 function th(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('sp-theme',t)}catch(e){}$('th').textContent=t=='dark'?'☀️':'🌙';if(spots)draw()}
 const snap=()=>JSON.stringify({spots,lines,turn});
-function undo(){if(!hist.length||tout||!go)return;({spots,lines,turn}=JSON.parse(hist.pop()));over=false;cur=null;info();draw();wake()}
+function undo(){if(srv||seat>=0||ph!='play'||!hist.length||tout||!go)return;({spots,lines,turn}=JSON.parse(hist.pop()));over=false;ended=false;cur=null;info();draw();warm()}
 
 function legal(a,b,s,t){
   const P=cur.path;
@@ -426,10 +432,10 @@ function commit(k){
     L-=d;
   }
   const e1={p:[...P.slice(0,i+1),m],a:s,b:ni,c:turn},e2={p:[m,...P.slice(i+1)],a:ni,b:k,c:turn};
-  spots[s].d++;spots[k].d++;spots.push({x:m[0],y:m[1],d:2});lines.push(e1,e2);rs(e1,10);rs(e2,10);satFx(pd,pc(turn));
+  spots[s].d++;spots[k].d++;spots.push({x:m[0],y:m[1],d:2,hx:m[0],hy:m[1]});lines.push(e1,e2);rs(e1,10);rs(e2,10);satFx(pd,pc(turn));
   cur=null;turn^=1;last=performance.now();over=!movesLeft();
   if(srv) socket.emit('game_action', {t:'state', s:pack()});
-  info();draw();wake();
+  info();draw();warm();
 }
 
 const bad=(p,self)=>lines.some(l=>l!=self&&l.p.some((q,i)=>i&&p.some((r,j)=>j&&cross(p[j-1],r,l.p[i-1],q))));
@@ -440,13 +446,13 @@ function rs(l,h=12){
   for(let k=1,j=1;k<n-1;k++){const t=T*k/(n-1);while(c[j]<t)j++;const u=(t-c[j-1])/((c[j]-c[j-1])||1);o.push([p[j-1][0]+(p[j][0]-p[j-1][0])*u,p[j-1][1]+(p[j][1]-p[j-1][1])*u])}
   o.push(p[p.length-1]);if(!bad(o,l))l.p=o;
 }
-function relax(){
+function relax(hf=1){
   let mv=0;const hash=new Map(),HC=40;
   lines.forEach((l,e)=>{const A=spots[l.a],B=spots[l.b],z=l.p[l.p.length-1];l.p[0][0]=A.x;l.p[0][1]=A.y;z[0]=B.x;z[1]=B.y;
     l.p.forEach((q,i)=>{if(i&&i<l.p.length-1){const k=Math.floor(q[0]/HC)*65536+Math.floor(q[1]/HC);if(!hash.has(k))hash.set(k,[]);hash.get(k).push([e,i])}})});
   const near=(x,y,f)=>{const cx=Math.floor(x/HC),cy=Math.floor(y/HC);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=hash.get((cx+a)*65536+cy+b);if(L)L.forEach(f)}};
   const segOK=(A,B)=>{let ok=true;near((A[0]+B[0])/2,(A[1]+B[1])/2,([f,j])=>{if(!ok)return;const q=lines[f].p;if(cross(A,B,q[j-1],q[j])||cross(A,B,q[j],q[j+1]))ok=false});return ok};
-  const push=(o,kx,ky,fx,fy,test)=>{const m=Math.hypot(fx,fy);if(m>9){fx*=9/m;fy*=9/m}o[kx]+=fx;o[ky]+=fy;if(test())mv=Math.max(mv,Math.hypot(fx,fy));else{o[kx]-=fx;o[ky]-=fy}};
+  const push=(o,kx,ky,fx,fy,test)=>{fx*=hf;fy*=hf;const m=Math.hypot(fx,fy);if(m<.06)return;if(m>9){fx*=9/m;fy*=9/m}o[kx]+=fx;o[ky]+=fy;if(test())mv=Math.max(mv,Math.hypot(fx,fy));else{o[kx]-=fx;o[ky]-=fy}};
   const rep=(x,y,ox,oy,r,k)=>{const dx=x-ox,dy=y-oy,dd=Math.hypot(dx,dy);return dd<r&&dd>.01?[dx*k*(r-dd)/dd,dy*k*(r-dd)/dd]:[0,0]};
   lines.forEach((l,e)=>{const p=l.p,n=p.length;
     for(let i=1;i<n-1;i++){const q=p[i];
@@ -456,7 +462,8 @@ function relax(){
       push(q,0,1,fx,fy,()=>segOK(p[i-1],q)&&segOK(q,p[i+1]));
     }});
   spots.forEach((s,si)=>{
-    let fx=0,fy=0;
+    if(s.hx===undefined){s.hx=s.x;s.hy=s.y}
+    let fx=.05*(s.hx-s.x),fy=.05*(s.hy-s.y);
     lines.forEach(l=>{if(l.a==si){const o=l.p[1];fx+=.12*(o[0]-s.x);fy+=.12*(o[1]-s.y)}if(l.b==si){const o=l.p[l.p.length-2];fx+=.12*(o[0]-s.x);fy+=.12*(o[1]-s.y)}});
     near(s.x,s.y,([f,j])=>{const L=lines[f];if(L.a==si||L.b==si)return;const o=L.p[j],r=rep(s.x,s.y,o[0],o[1],44,.4);fx+=r[0];fy+=r[1]});
     spots.forEach((t,ti)=>{if(ti!=si){const r=rep(s.x,s.y,t.x,t.y,90,.25);fx+=r[0];fy+=r[1]}});
@@ -468,44 +475,46 @@ function relax(){
   return mv;
 }
 function wake(){if(!run){run=true;requestAnimationFrame(tick)}}
+function warm(){heat=1;wake()}
+// The lines cool down: strong moves at first, then smaller and smaller until everything stops (no endless shaking).
 function tick(){
-  run=false;if(cur||!lines.length)return;
-  let m=0;const it=lines.reduce((t,l)=>t+l.p.length,0)<900?4:2;for(let k=0;k<it;k++)m=Math.max(m,relax());
-  draw();if(m>.05)wake();
+  run=false;if(cur||!lines.length||heat<.08)return;
+  let m=0;const it=lines.reduce((t,l)=>t+l.p.length,0)<900?4:2;for(let q=0;q<it;q++)m=Math.max(m,relax(heat));
+  heat*=.982;if(m<.02&&heat<.6)heat=0;
+  draw();if(heat>=.08)wake();
 }
 
+// Exact test on the planar map (no pixels): walk every face, then check whether some face touches
+// two spots that still have a life, or one spot that has two.
 function movesLeft(){
-  let[x0,y0,x1,y1]=bbox();x0-=70;y0-=70;x1+=70;y1+=70;
-  const sc=Math.min(1,1100/Math.max(x1-x0,y1-y0)),w=Math.ceil((x1-x0)*sc),hh=Math.ceil((y1-y0)*sc);
-  const m=document.createElement('canvas');m.width=w;m.height=hh;
-  const h=m.getContext('2d',{willReadFrequently:true});
-  h.fillStyle='#fff';h.fillRect(0,0,w,hh);h.setTransform(sc,0,0,sc,-x0*sc,-y0*sc);
-  h.strokeStyle=h.fillStyle='#000';h.lineWidth=Math.max(3,2/sc);h.lineJoin=h.lineCap='round';
-  for(const l of lines){h.beginPath();l.p.forEach((q,i)=>i?h.lineTo(q[0],q[1]):h.moveTo(q[0],q[1]));h.stroke()}
-  for(const s of spots){h.beginPath();h.arc(s.x,s.y,R+1,0,7);h.fill()}
-  const px=h.getImageData(0,0,w,hh).data,N=w*hh,lab=new Int32Array(N),st=new Int32Array(N);let n=0;
-  for(let i=0;i<N;i++){
-    if(lab[i]||px[i*4]<200)continue;
-    n++;let sp=0;st[sp++]=i;lab[i]=n;
-    while(sp){
-      const j=st[--sp],cx=j%w;
-      for(const k of[j-1,j+1,j-w,j+w]){
-        if(k<0||k>=N||(k==j-1&&cx==0)||(k==j+1&&cx==w-1)||lab[k]||px[k*4]<200)continue;
-        lab[k]=n;st[sp++]=k;
-      }
-    }
-  }
-  const reg={};
-  spots.forEach((s,i)=>{
-    const l=lives(s);if(l<1)return;
-    for(let a=0;a<24;a++){
-      const X=Math.round((s.x-x0+(R+5)*Math.cos(a*Math.PI/12))*sc),Y=Math.round((s.y-y0+(R+5)*Math.sin(a*Math.PI/12))*sc);
-      if(X<0||Y<0||X>=w||Y>=hh)continue;
-      const r=lab[Y*w+X];if(!r)continue;
-      (reg[r]=reg[r]||new Set()).add(i);if(l>1)reg[r].loop=1;
-    }
+  const hs=[];
+  lines.forEach(l=>[0,1].forEach(d=>{const P=d?l.p.slice().reverse():l.p;hs.push({u:d?l.b:l.a,P,ang:Math.atan2(P[1][1]-P[0][1],P[1][0]-P[0][0])})}));
+  const rot=spots.map(()=>[]);hs.forEach((h,i)=>rot[h.u].push(i));rot.forEach(r=>r.sort((a,b)=>hs[a].ang-hs[b].ang));
+  const nxt=i=>{const r=rot[hs[i^1].u];return r[(r.indexOf(i^1)+r.length-1)%r.length]};
+  const cyc=[],seen=new Array(hs.length).fill(false);
+  hs.forEach((h,i)=>{
+    if(seen[i])return;const c={n:new Set(),poly:[],A:0};let j=i;
+    do{seen[j]=true;c.n.add(hs[j].u);hs[j].P.forEach(q=>c.poly.push(q));j=nxt(j)}while(j!=i);
+    for(let a=0;a<c.poly.length;a++){const p=c.poly[a],q=c.poly[(a+1)%c.poly.length];c.A+=p[0]*q[1]-q[0]*p[1]}
+    c.A/=2;cyc.push(c);
   });
-  return Object.values(reg).some(v=>v.size>1||v.loop);
+  const uf=spots.map((_,i)=>i),fd=x=>uf[x]==x?x:(uf[x]=fd(uf[x]));lines.forEach(l=>{uf[fd(l.a)]=fd(l.b)});
+  const comps=new Map();spots.forEach((_,i)=>{if(fd(i)==i)comps.set(i,[])});
+  cyc.forEach((c,i)=>{c.comp=fd([...c.n][0]);comps.get(c.comp).push(i)});
+  const inside=(pt,poly)=>{let c=false;for(let a=0,b=poly.length-1;a<poly.length;b=a++){const p=poly[a],q=poly[b];if((p[1]>pt[1])!=(q[1]>pt[1])&&pt[0]<(q[0]-p[0])*(pt[1]-p[1])/(q[1]-p[1])+p[0])c=!c}return c};
+  const host=root=>{const pt=[spots[root].x,spots[root].y];let best=-1;cyc.forEach((c,i)=>{if(c.comp!=root&&c.A>1e-6&&inside(pt,c.poly)&&(best<0||c.A<cyc[best].A))best=i});return best};
+  const faces=new Map(),add=(f,s)=>{if(!faces.has(f))faces.set(f,new Set());faces.get(f).add(s)};
+  comps.forEach((ids,root)=>{
+    const hf=host(root);let outer=-1;ids.forEach(i=>{if(outer<0||cyc[i].A<cyc[outer].A)outer=i});
+    if(!ids.length)add(hf,root);
+    ids.forEach(i=>{const f=i==outer?hf:i;cyc[i].n.forEach(s=>add(f,s))});
+  });
+  for(const set of faces.values()){
+    let live=0;
+    for(const s of set){const l=lives(spots[s]);if(l>1)return true;if(l>0)live++}
+    if(live>1)return true;
+  }
+  return false;
 }
 
 function info(){
@@ -518,7 +527,7 @@ function info(){
     :seat>=0&&turn!=seat?[t('Đợi '),b(turn),t(' đi nước tiếp theo…')]
     :[t('Lượt của '),b(turn),t(' · Nước đi: '+mv)]));
   if(over&&eloMsg)e.append(t('  '+eloMsg));
-  clocks();$('nw').textContent=over?'Về sảnh':rzA?'Chắc chắn?':'Đầu hàng';$('nw').disabled=ph!='play'||(!over&&!go);
+  clocks();$('un').hidden=srv||seat>=0;$('un').disabled=ph!='play'||!hist.length||!go||tout;rmUI();$('nw').textContent=over?'Về sảnh':rzA?'Chắc chắn?':'Đầu hàng';$('nw').disabled=ph!='play'||(!over&&!go);
   if(over&&ph=='play'&&!ended){ended=true;endFx()}
 }
 function draw(){
@@ -573,6 +582,7 @@ cv.onpointerleave=()=>{if(hov>=0&&!cur){hov=-1;draw()}};
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(pos(e),cam.z*Math.exp(-e.deltaY*.0015));draw()},{passive:false});
 $('zi').onclick=()=>{zoomAt([W/2,H/2],cam.z*1.3);draw()};$('zo').onclick=()=>{zoomAt([W/2,H/2],cam.z/1.3);draw()};$('ft').onclick=fit;
 $('un').onclick=undo;
+$('rm').onclick=()=>{if(!over||ph!='play')return;if(!srv){toLobby();rdy=[true,true];runCount();return}if(!rmOK||!socket)return;socket.emit('rematch',{on:rmS!=1})};
 $('nw').onclick=()=>{if(over||ph!='play'){toLobby(1);return}if(!rzA){rzA=true;setTimeout(()=>{rzA=false;info()},3000);info();return}rzA=false;const i=seat>=0?seat:turn;if(srv)socket.emit('game_action',{t:'resign',i});resign(i)};
 $('n').onchange=$('tm').onchange=()=>{if(!srv){rdy=[false,false];lobbyUI();info()}};
 [0,1].forEach(i=>$('r'+i).onclick=()=>{if(ph=='lobby'&&!srv){setRdy(i,!rdy[i])}});
@@ -637,6 +647,19 @@ function qmUI(){
   b.disabled=!ok||(!searching&&(seat>=0||ph!='lobby'));
   $('pName').disabled=searching;
   $('sv').textContent=!socket?'⚪ Chế độ Offline':ok?'🟢 Máy chủ Online':'🟠 Đang kết nối…';
+  renderQ();
+}
+const pickMode=(n,tm)=>{document.querySelectorAll('#nPills .pill').forEach(x=>x.classList.toggle('active',x.dataset.n==n));document.querySelectorAll('#tmPills .pill').forEach(x=>x.classList.toggle('active',x.dataset.tm==tm));$('n').value=n;$('tm').value=tm};
+function renderQ(){
+  const box=$('qList');box.replaceChildren();
+  if(!qData.length){const d=document.createElement('div');d.className='none';d.textContent='Chưa ai chờ — hãy là người đầu tiên!';box.append(d);return}
+  qData.forEach(q=>{
+    const b=document.createElement('button'),mine=!!q.pub&&q.pub===myPub;b.type='button';b.className='pill';
+    b.textContent=q.n+' chấm · '+q.tm+' phút · '+q.name+' ('+q.elo+')'+(mine?' · bạn':'');
+    b.disabled=mine||ph!='lobby'||seat>=0||!socket||!socket.connected;
+    b.onclick=()=>{if(searching){searching=false;socket.emit('cancel_match')}pickMode(q.n,q.tm);qmUI();$('qb').click()};
+    box.append(b);
+  });
 }
 function cancelSearch(){if(!searching)return;searching=false;if(socket)socket.emit('cancel_match');qmsg('');qmUI()}
 function leaveSrv(emit){
@@ -743,12 +766,13 @@ if(socket){
       $('n').value=o.n;$('tm').value=lim/60000;hist=[];cur=null;last=performance.now();
       if(m.lot){clearTimeout(cdt);$('cd').hidden=true;rz=ended=warned=false;lsec=-1;cam={x:0,y:0,z:1};setPh('play');lottery(turn)}
       else{lt++;$('lot').hidden=true;go=true;if(spots.length>pd.length)satFx(pd,pc(turn^1))}
-      info();draw();wake();
+      info();draw();warm();
     }
   });
 
   socket.on('elo_result',r=>{
     if(!srv||seat<0||!r)return;
+    rmOK=true;rmS=0;
     if(ph=='play'&&!over){over=true;turn=r.winner^1;cur=null;lt++;$('lot').hidden=true;go=true;rz=r.reason=='resign';tout=r.reason=='timeout';fo=r.reason=='forfeit'}
     if(r.void){
       eloMsg=r.privateMsg||'Không tính Elo.';
@@ -760,8 +784,11 @@ if(socket){
     $('myElo').textContent=r.elo[seat];
     info();draw();
   });
+  socket.on('rematch_state',m=>{if(!srv||!m)return;const was=rmS;rmS=m.me?1:m.opp?2:0;if(rmS==2&&was!=2)snd('ready');rmUI()});
+  socket.on('queue_update',d=>{qData=Array.isArray(d)?d:[];renderQ()});
   socket.on('opponent_left',()=>{
-    if(!srv)return;
+    if(!srv)return;rmOK=false;rmS=0;
+    if(over&&ph=='play'){eloMsg=(eloMsg?eloMsg+'  ':'')+'Đối thủ đã rời phòng.';info();return}
     if(ph=='play'&&!over){fo=true;over=true;turn=seat^1;tout=rz=false;cur=null;lt++;$('lot').hidden=true;go=true;info();draw()}
     else if(ph=='count'){leaveSrv(false);toLobby();qmsg('Đối thủ đã thoát.')}
   });
