@@ -108,8 +108,6 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
 [hidden]{display:none!important}
 .stack{display:flex;flex-direction:column;gap:12px}
 .modebar{display:grid;grid-template-columns:1fr 1fr;gap:8px}.modebar .pill{padding:10px 6px;font-weight:700;text-align:center}
-.acct-card{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;font-size:.84rem;color:var(--mut)}
-.acct-card .row2{display:flex;gap:8px;flex-wrap:wrap}
 .num-row{display:flex;gap:12px;flex-wrap:wrap}.num-row label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--mut)}
 .num-row input{width:6.5em;font:600 .95rem var(--f);padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--ink)}
 .unr-hint{font-size:.78rem;color:var(--mut);margin-top:-6px}
@@ -141,14 +139,6 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
 <div class="chess-grid" id="lobbyGrid" style="position:relative">
   <section class="panel">
     <h2>Chơi trực tuyến</h2>
-    <div class="acct-card" id="acctCard">
-      <div id="acctTxt"></div>
-      <div class="row2">
-        <button type="button" class="icon-btn" id="acLogin">👤 Đăng nhập</button>
-        <button type="button" class="icon-btn" id="acReg">✨ Đăng ký</button>
-        <button type="button" class="icon-btn" id="acOut" hidden>🚪 Đăng xuất</button>
-      </div>
-    </div>
     <div class="modebar">
       <button type="button" class="pill active" id="tabRated">🏆 Xếp hạng (Online)</button>
       <button type="button" class="pill" id="tabUnr">🎮 Giao hữu (không Elo)</button>
@@ -827,8 +817,6 @@ function authUI(){
   $('auPass2').hidden=!reg;$('auGo').textContent=reg?'Tạo tài khoản':'Đăng nhập';
   $('tabLogin').classList.toggle('active',!reg);$('tabReg').classList.toggle('active',reg);
   $('auPass').autocomplete=reg?'new-password':'current-password';
-  $('acctTxt').textContent=acct?'👤 '+acct+' — Elo được lưu theo tài khoản, đăng nhập ở thiết bị nào cũng chơi tiếp được.':'👤 Bạn đang là Khách: chỉ chơi được chế độ Giao hữu. Hãy đăng nhập hoặc đăng ký để chơi Xếp hạng, giữ Elo và chơi ở bất kỳ thiết bị nào.';
-  $('acLogin').hidden=$('acReg').hidden=!!acct;$('acOut').hidden=!acct;
   qmUI();
 }
 function openAuth(m){
@@ -840,7 +828,6 @@ function doLogout(){
   if(socket)socket.emit('logout');
 }
 $('acctBtn').onclick=()=>acct?doLogout():openAuth('login');
-$('acLogin').onclick=()=>openAuth('login');$('acReg').onclick=()=>openAuth('reg');$('acOut').onclick=doLogout;
 $('tabLogin').onclick=()=>{authMode='login';auMsg('');authUI()};
 $('tabReg').onclick=()=>{authMode='reg';auMsg('');authUI()};
 $('auForm').onsubmit=e=>{
