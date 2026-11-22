@@ -99,6 +99,20 @@ canvas{display:block;width:100%;aspect-ratio:3/2;touch-action:none;border-radius
 #lot[hidden],#cd[hidden],#bn[hidden]{display:none}
 body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,body[data-ph=count] .bar,body[data-ph=play] #lobbyGrid{display:none}
 #qList{display:flex;flex-direction:column;gap:6px}#qList .pill{text-align:left;padding:8px 10px;font-size:.85rem}#qList .none{color:var(--mut);font-size:.85rem}
+#auForm{display:flex;flex-direction:column;gap:10px}
+#auForm input{font:500 .95rem var(--f);padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--ink)}
+#auForm input[hidden]{display:none}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.auth-msg{min-height:1.3em;font-size:.85rem;color:#e03131;text-align:center}.auth-msg.ok{color:var(--green)}
+#pName[readonly]{opacity:.85;cursor:default}
+[hidden]{display:none!important}
+.stack{display:flex;flex-direction:column;gap:12px}
+.modebar{display:grid;grid-template-columns:1fr 1fr;gap:8px}.modebar .pill{padding:10px 6px;font-weight:700;text-align:center}
+.acct-card{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;font-size:.84rem;color:var(--mut)}
+.acct-card .row2{display:flex;gap:8px;flex-wrap:wrap}
+.num-row{display:flex;gap:12px;flex-wrap:wrap}.num-row label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--mut)}
+.num-row input{width:6.5em;font:600 .95rem var(--f);padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--ink)}
+.unr-hint{font-size:.78rem;color:var(--mut);margin-top:-6px}
 </style></head><body data-ph="lobby"><main>
 
 <header class="topbar">
@@ -111,6 +125,7 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
     <span class="elo-pill" data-tip="Điểm xếp hạng Quick Match">🏆 <b id="myElo">500</b></span>
   </div>
   <span class="sp"></span>
+  <button class="icon-btn" id="acctBtn" data-tip="Đăng nhập hoặc tạo tài khoản để giữ Elo">👤 Đăng nhập</button>
   <button class="icon-btn" id="helpBtn" data-tip="Xem luật chơi nhanh">❓ Luật chơi</button>
   <button class="icon-btn" id="mu" data-tip="Bật / Tắt âm thanh"></button>
   <button class="icon-btn" id="th" data-tip="Đổi giao diện Sáng / Tối"></button>
@@ -126,39 +141,64 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
 <div class="chess-grid" id="lobbyGrid" style="position:relative">
   <section class="panel">
     <h2>Chơi trực tuyến</h2>
-    <div>
-      <span class="sub-lbl">Thời gian mỗi người</span>
-      <div class="pills" id="tmPills">
-        <button type="button" class="pill" data-tm="1">⚡ 1 phút</button>
-        <button type="button" class="pill active" data-tm="3">⏱️ 3 phút</button>
-        <button type="button" class="pill" data-tm="5">⏳ 5 phút</button>
+    <div class="acct-card" id="acctCard">
+      <div id="acctTxt"></div>
+      <div class="row2">
+        <button type="button" class="icon-btn" id="acLogin">👤 Đăng nhập</button>
+        <button type="button" class="icon-btn" id="acReg">✨ Đăng ký</button>
+        <button type="button" class="icon-btn" id="acOut" hidden>🚪 Đăng xuất</button>
       </div>
-      <input id="tm" type="hidden" value="3">
     </div>
-    <div>
-      <span class="sub-lbl">Số chấm ban đầu</span>
-      <div class="pills" id="nPills">
-        <button type="button" class="pill" data-n="3">3 chấm</button>
-        <button type="button" class="pill active" data-n="5">5 chấm</button>
-        <button type="button" class="pill" data-n="7">7 chấm</button>
-      </div>
-      <select id="n" hidden><option>3</option><option selected>5</option><option>7</option></select>
+    <div class="modebar">
+      <button type="button" class="pill active" id="tabRated">🏆 Xếp hạng (Online)</button>
+      <button type="button" class="pill" id="tabUnr">🎮 Giao hữu (không Elo)</button>
     </div>
 
-    <div><span class="sub-lbl">Đang chờ đối thủ</span><div id="qList"></div></div>
-    <button id="qb" class="btn-green" disabled data-tip="Ghép với người dùng chế độ giống bạn (tính Elo)">
-      ⚡ Bắt đầu ván đấu
-    </button>
-    <div id="qm" role="status" style="font-size:.85rem;color:var(--green);text-align:center;min-height:1.2em"></div>
+    <div class="stack" id="mRated">
+      <div>
+        <span class="sub-lbl">Thời gian mỗi người</span>
+        <div class="pills" id="tmPills">
+          <button type="button" class="pill" data-tm="1">⚡ 1 phút</button>
+          <button type="button" class="pill active" data-tm="3">⏱️ 3 phút</button>
+          <button type="button" class="pill" data-tm="5">⏳ 5 phút</button>
+        </div>
+        <input id="tm" type="hidden" value="3">
+      </div>
+      <div>
+        <span class="sub-lbl">Số chấm ban đầu</span>
+        <div class="pills" id="nPills">
+          <button type="button" class="pill" data-n="3">3 chấm</button>
+          <button type="button" class="pill active" data-n="5">5 chấm</button>
+          <button type="button" class="pill" data-n="7">7 chấm</button>
+        </div>
+        <input id="n" type="hidden" value="5">
+      </div>
+      <div><span class="sub-lbl">Đang chờ đối thủ</span><div id="qList"></div></div>
+      <button id="qb" class="btn-green" disabled data-tip="Ghép với người chơi cùng chế độ (tính Elo). Tự hủy sau 1 phút.">
+        ⚡ Tìm trận xếp hạng
+      </button>
+      <div id="qm" role="status" style="font-size:.85rem;color:var(--green);text-align:center;min-height:1.2em"></div>
+    </div>
 
-    <button type="button" class="stack-btn" id="localBtn" data-tip="2 người chơi luân phiên trên cùng thiết bị này">
-      <span class="ic">🎮</span>
-      <div><b>Chơi trên cùng máy</b><div style="font-size:.78rem;color:var(--mut)">Bấm để vào ván ngay lập tức</div></div>
-    </button>
-    <button type="button" class="stack-btn" id="friendBtn" data-tip="Tạo mã phòng 6 ký tự">
-      <span class="ic">🤝</span>
-      <div><b>Chơi với bạn (Mã 6 số)</b><div style="font-size:.78rem;color:var(--mut)">Không tính điểm Elo</div></div>
-    </button>
+    <div class="stack" id="mUnr" hidden>
+      <div class="num-row">
+        <label>Số chấm (2–12)<input id="uN" type="number" min="2" max="12" step="1" value="5"></label>
+        <label>Phút mỗi người (0 = không giới hạn)<input id="uTm" type="number" min="0" max="60" step="1" value="3"></label>
+      </div>
+      <div class="unr-hint">Tự chọn số chấm và thời gian. Các ván giao hữu không tính Elo.</div>
+      <button type="button" class="stack-btn" id="botBtn" data-tip="Chơi một mình với máy">
+        <span class="ic">🤖</span>
+        <div><b>Đấu với Bot (PvE)</b><div style="font-size:.78rem;color:var(--mut)">Luyện tập, không cần mạng đối thủ</div></div>
+      </button>
+      <button type="button" class="stack-btn" id="friendBtn" data-tip="Tạo mã phòng 6 ký tự">
+        <span class="ic">🤝</span>
+        <div><b>Phòng bạn bè (Mã 6 ký tự)</b><div style="font-size:.78rem;color:var(--mut)">Tạo phòng hoặc nhập mã để vào</div></div>
+      </button>
+      <button type="button" class="stack-btn" id="localBtn" data-tip="2 người chơi luân phiên trên cùng thiết bị này">
+        <span class="ic">🎮</span>
+        <div><b>Chơi trên cùng máy</b><div style="font-size:.78rem;color:var(--mut)">2 người thay phiên trên một thiết bị</div></div>
+      </button>
+    </div>
     <p id="lm" hidden></p>
   </section>
 
@@ -211,6 +251,7 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
 <div class="modal-bg" id="netModal" hidden>
   <div class="modal">
     <div class="modal-hd"><h3>🤝 Chơi với bạn bè</h3><button class="close-x" data-close="netModal">✕</button></div>
+    <p id="rmInfo" style="font-size:.85rem;color:var(--mut);margin-bottom:8px"></p>
     <div class="row">
       <button id="rmk" class="icon-btn" style="background:var(--green);color:#fff;border:0">Tạo phòng</button>
       <span>hoặc</span>
@@ -222,6 +263,35 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
       <button id="rcpy" class="icon-btn">Copy</button>
     </div>
     <p id="ns" role="status" style="margin-top:8px;font-size:.85rem;color:var(--green);text-align:center"></p>
+  </div>
+</div>
+
+<div class="modal-bg" id="nmModal" hidden>
+  <div class="modal">
+    <div class="modal-hd"><h3>⏱️ Chưa tìm thấy đối thủ</h3><button class="close-x" data-close="nmModal">✕</button></div>
+    <p style="margin-bottom:12px">Đã tìm 1 phút mà chưa có ai cùng chế độ. Bạn muốn làm gì?</p>
+    <div class="row">
+      <button id="nmRetry" class="icon-btn" style="background:var(--green);color:#fff;border:0">🔁 Thử lại</button>
+      <button id="nmBot" class="icon-btn">🤖 Đấu với Bot (không tính Elo)</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="authModal" hidden>
+  <div class="modal">
+    <div class="modal-hd"><h3>👤 Tài khoản</h3><button class="close-x" data-close="authModal">✕</button></div>
+    <div class="auth-tabs">
+      <button type="button" class="pill active" id="tabLogin">Đăng nhập</button>
+      <button type="button" class="pill" id="tabReg">Đăng ký</button>
+    </div>
+    <form id="auForm" autocomplete="on">
+      <input id="auUser" maxlength="16" placeholder="Tên đăng nhập (3–16 ký tự: chữ, số, _)" autocomplete="username" autocapitalize="off" spellcheck="false">
+      <input id="auPass" type="password" maxlength="72" placeholder="Mật khẩu (tối thiểu 6 ký tự)" autocomplete="current-password">
+      <input id="auPass2" type="password" maxlength="72" placeholder="Nhập lại mật khẩu" autocomplete="new-password" hidden>
+      <button type="submit" id="auGo" class="btn-green">Đăng nhập</button>
+      <div id="auMsg" class="auth-msg" role="alert"></div>
+      <small style="color:var(--mut)">Tài khoản giữ Elo của bạn trên mọi thiết bị. Mật khẩu được mã hóa trên máy chủ, không ai đọc được.</small>
+    </form>
   </div>
 </div>
 
@@ -247,8 +317,9 @@ try {
 
 // ---- UI Events ----
 $('helpBtn').onclick=()=>$('helpModal').hidden=false;
-$('friendBtn').onclick=()=>$('netModal').hidden=false;
-$('localBtn').onclick=()=>{if(ph=='lobby'&&seat<0){rdy=[true,true];runCount()}};
+$('friendBtn').onclick=()=>{applyUnrated();$('rmInfo').textContent='Ván này: '+$('n').value+' chấm · '+(+$('tm').value?$('tm').value+' phút mỗi người':'không giới hạn thời gian')+' · không tính Elo';$('netModal').hidden=false};
+$('localBtn').onclick=()=>{if(ph!='lobby'||seat>=0)return;applyUnrated();lastKind='local';rdy=[true,true];runCount()};
+$('botBtn').onclick=()=>{if(ph!='lobby'||seat>=0)return;applyUnrated();startBot()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).hidden=true);
 document.querySelectorAll('.modal-bg').forEach(m=>m.onclick=e=>{if(e.target===m)m.hidden=true});
 
@@ -265,9 +336,9 @@ document.querySelectorAll('#nPills .pill').forEach(b=>b.onclick=()=>{
 
 const W=900,H=600,R=11,D=2;cv.width=W*D;cv.height=H*D;
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(),pc=p=>css(p?'--p2':'--p1');
-let spots,lines,turn,over,hist,cur,go=false,tout=false,lim=0,clk=[0,0],last=0,lt=0,hov=-1,me=-1,seat=-1,run=false,fc=0,pan=null,pv=null,cam={x:0,y:0,z:1};
+let dry=false,botOn=false,botBusy=false,botTry=0,lastKind='local',spots,lines,turn,over,hist,cur,go=false,tout=false,lim=0,clk=[0,0],last=0,lt=0,hov=-1,me=-1,seat=-1,run=false,fc=0,pan=null,pv=null,cam={x:0,y:0,z:1};
 const names=['Player 1','Player 2'],ptr=new Map();
-let rmS=0,rmOK=false,heat=0,qData=[],ph='lobby',rdy=[false,false],cdt=0,rz=false,fo=false,srv=false,eloMsg='',rzA=false,ended=false,warned=false,lsec=-1,bt=0,fxr=false,mute=false,ac;const fx=[];
+let mode='rated',off=0,clkBase=[0,0],turnTs=0,goAtL=0,searchT=0,rttBest=1e9,acct=null,authMode='login',idOK=false,rmS=0,rmOK=false,heat=0,qData=[],ph='lobby',rdy=[false,false],cdt=0,rz=false,fo=false,srv=false,eloMsg='',rzA=false,ended=false,warned=false,lsec=-1,bt=0,fxr=false,mute=false,ac;const fx=[];
 try{mute=localStorage.getItem('sp-mute')=='1'}catch(e){}
 
 function tone(f,d=.12,ty='sine',v=.15,at=0,f2){if(mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume();const t=ac.currentTime+at,o=ac.createOscillator(),a=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(v,t+.01);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a);a.connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
@@ -296,7 +367,7 @@ function banner(t,c,ms=1650){
 function burst(x,y,col,n=14,v=2.5,life=700,ring=1){const t=performance.now();if(ring)fx.push({x,y,col,t,life,ring:1});for(let i=0;i<n;i++){const a=Math.random()*6.283,s=v*(.4+Math.random());fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,col,t,life:life*(.6+Math.random()*.6)})}if(!fxr){fxr=true;requestAnimationFrame(fxStep)}}
 function fxStep(){const now=performance.now();for(let i=fx.length;i--;)if(now-fx[i].t>fx[i].life)fx.splice(i,1);draw();if(fx.length)requestAnimationFrame(fxStep);else fxr=false}
 function satFx(pd,col){let n=0;spots.forEach((s,i)=>{if(i<pd.length&&s.d>=3&&pd[i]<3){n++;burst(s.x,s.y,col)}});const m=spots[spots.length-1];burst(m.x,m.y,col,6,1.2,500,0);snd(n?'sat':'move')}
-function endFx(){const w=turn^1,col=pc(w),mine=seat<0||seat==w;lt++;if(srv&&socket)socket.emit('game_over',{winner:w,reason:rz?'resign':tout?'timeout':fo?'forfeit':'nomoves'});if(tout)snd('buzz');setTimeout(()=>snd(mine?'win':'lose'),tout?500:0);
+function endFx(){const w=turn^1,col=pc(w),mine=seat<0||seat==w;lt++;if(tout)snd('buzz');setTimeout(()=>snd(mine?'win':'lose'),tout?500:0);
  banner('🏆 '+(rz?'Đầu hàng! ':tout?'Hết giờ! ':fo?'Đối thủ rời đi! ':'')+names[w]+' chiến thắng!',col,3600);
  for(let k=0;k<6;k++)setTimeout(()=>{const q=wld([Math.random()*W,Math.random()*H]);burst(q[0],q[1],col,18,3,1000)},k*180)}
 
@@ -308,6 +379,7 @@ function lobbyUI(){
   const dis=!L||seat==1;
   $('n').disabled=$('tm').disabled=dis;
   document.querySelectorAll('.pill').forEach(p=>p.disabled=dis);
+  $('uN').disabled=$('uTm').disabled=!L;['botBtn','localBtn','friendBtn'].forEach(id=>$(id).disabled=!L||seat>=0);
 }
 function setRdy(i,v){rdy[i]=v;snd(v?'ready':'unready');lobbyUI();info();if(ph=='lobby'&&rdy[0]&&rdy[1]&&seat!=1){if(!srv)runCount();}}
 function runCount(pre){
@@ -315,7 +387,7 @@ function runCount(pre){
   setPh('count');const e=$('cd'),b=document.createElement('b');b.textContent='⚔️ Ván đấu bắt đầu!';e.replaceChildren(b);e.hidden=false;snd('chime');info();
   cdt=setTimeout(()=>{e.hidden=true;if(pre)newGame(pre);else if(seat!=1)newGame()},1050);
 }
-function toLobby(s){if(s){if(srv)leaveSrv(true);}clearTimeout(cdt);lt++;$('lot').hidden=$('cd').hidden=$('bn').hidden=true;spots=[];lines=[];hist=[];fx.length=0;over=tout=rz=fo=go=false;rmOK=false;rmS=0;eloMsg='';cur=null;rdy=[false,false];setPh('lobby');info();draw()}
+function toLobby(s){if(s){if(srv)leaveSrv(true);}clearTimeout(cdt);botOn=false;botBusy=false;goAtL=0;if(names[1]=='🤖 Bot'){names[1]='Player 2';$('p1').value='Player 2'}lt++;$('lot').hidden=$('cd').hidden=$('bn').hidden=true;spots=[];lines=[];hist=[];fx.length=0;over=tout=rz=fo=go=false;rmOK=false;rmS=0;eloMsg='';cur=null;rdy=[false,false];setPh('lobby');info();draw()}
 function resign(i){if(over||ph!='play')return;lt++;$('lot').hidden=true;go=true;turn=i;rz=true;over=true;tout=false;cur=null;info();draw()}
 function rmUI(){
   const b=$('rm');b.hidden=!(over&&ph=='play'&&(!srv||(rmOK&&seat>=0)));
@@ -378,7 +450,7 @@ function lottery(target){
         last=performance.now();
         banner('🚀 '+names[target]+' đi trước!',pc(target),1600);
         info();draw();
-      },900);
+      },Math.min(3500,Math.max(900,goAtL?goAtL-Date.now():0)));
     }
   };
   step();
@@ -386,11 +458,24 @@ function lottery(target){
 
 const fmt=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function clocks(){const pl=ph=='play';[0,1].forEach(i=>{const e=$('k'+i);e.textContent=!pl?'':lim?fmt(clk[i]):'∞';e.classList.toggle('low',pl&&!!lim&&go&&!over&&turn==i&&clk[i]<30000)});$('sheet').classList.toggle('warn',pl&&!!lim&&go&&!over&&clk[turn]<10000)}
+const serverNow=()=>Date.now()+off;
 function clockTick(){
   const now=performance.now();
-  if(go&&!over&&lim){clk[turn]-=now-last;if(clk[turn]<=0){clk[turn]=0;over=tout=true;cur=null;info();draw()}else{const s=Math.ceil(clk[turn]/1000);if(s!=lsec){lsec=s;if(s<=10)snd('low',s<=3);else if(s==30)snd('warn')}}}
+  if(go&&!over&&lim){
+    if(srv){   // online: the clock is computed from server timestamps, never from local counting, so both screens agree
+      clk[turn]=Math.max(0,clkBase[turn]-Math.max(0,serverNow()-turnTs));clk[turn^1]=clkBase[turn^1];
+      const s=Math.ceil(clk[turn]/1000);
+      if(s!=lsec){lsec=s;if(clk[turn]>0){if(s<=10)snd('low',s<=3);else if(s==30)snd('warn')}}
+    }else{
+      clk[turn]-=now-last;
+      if(clk[turn]<=0){clk[turn]=0;over=tout=true;cur=null;info();draw()}
+      else{const s=Math.ceil(clk[turn]/1000);if(s!=lsec){lsec=s;if(s<=10)snd('low',s<=3);else if(s==30)snd('warn')}}
+    }
+  }
   last=now;clocks();
 }
+function syncTime(){rttBest=1e9;for(let i=0;i<5;i++)setTimeout(()=>{if(!socket||!socket.connected)return;const c0=Date.now();socket.emit('ts',null,sv=>{const c1=Date.now(),rtt=c1-c0;if(rtt<=rttBest){rttBest=rtt;off=sv-(c0+rtt/2)}})},i*300)}
+setInterval(()=>{if(socket&&socket.connected&&!srv)syncTime()},30000);
 function th(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('sp-theme',t)}catch(e){}$('th').textContent=t=='dark'?'☀️':'🌙';if(spots)draw()}
 const snap=()=>JSON.stringify({spots,lines,turn});
 function undo(){if(srv||seat>=0||ph!='play'||!hist.length||tout||!go)return;({spots,lines,turn}=JSON.parse(hist.pop()));over=false;ended=false;cur=null;info();draw();warm()}
@@ -423,8 +508,8 @@ function extend(q){
   }
 }
 function commit(k){
-  clockTick();if(over){cur=null;return}
-  const P=cur.path,s=cur.s,ni=spots.length,pd=spots.map(q=>q.d);hist.push(snap());
+  if(!dry){clockTick();if(over){cur=null;return}}
+  const P=cur.path,s=cur.s,ni=spots.length,pd=spots.map(q=>q.d);if(!dry)hist.push(snap());
   let L=len(P)/2,i=0,m=P[P.length-1];
   for(;i<P.length-1;i++){
     const d=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]);
@@ -432,9 +517,10 @@ function commit(k){
     L-=d;
   }
   const e1={p:[...P.slice(0,i+1),m],a:s,b:ni,c:turn},e2={p:[m,...P.slice(i+1)],a:ni,b:k,c:turn};
-  spots[s].d++;spots[k].d++;spots.push({x:m[0],y:m[1],d:2,hx:m[0],hy:m[1]});lines.push(e1,e2);rs(e1,10);rs(e2,10);satFx(pd,pc(turn));
-  cur=null;turn^=1;last=performance.now();over=!movesLeft();
-  if(srv) socket.emit('game_action', {t:'state', s:pack()});
+  spots[s].d++;spots[k].d++;spots.push({x:m[0],y:m[1],d:2,hx:m[0],hy:m[1]});lines.push(e1,e2);rs(e1,10);rs(e2,10);if(dry){cur=null;return}satFx(pd,pc(turn));
+  cur=null;turn^=1;last=performance.now();
+  if(srv){clkBase=clk.slice();turnTs=serverNow();socket.emit('game_action',{t:'state',s:pack()})}   // online: the server referees (clock, end of game)
+  else over=!movesLeft();
   info();draw();warm();
 }
 
@@ -475,7 +561,7 @@ function relax(hf=1){
   return mv;
 }
 function wake(){if(!run){run=true;requestAnimationFrame(tick)}}
-function warm(){heat=1;wake()}
+function warm(){fc=0;heat=1;wake()}
 // The lines cool down: strong moves at first, then smaller and smaller until everything stops (no endless shaking).
 function tick(){
   run=false;if(cur||!lines.length||heat<.08)return;
@@ -486,7 +572,7 @@ function tick(){
 
 // Exact test on the planar map (no pixels): walk every face, then check whether some face touches
 // two spots that still have a life, or one spot that has two.
-function movesLeft(){
+function faceSets(){
   const hs=[];
   lines.forEach(l=>[0,1].forEach(d=>{const P=d?l.p.slice().reverse():l.p;hs.push({u:d?l.b:l.a,P,ang:Math.atan2(P[1][1]-P[0][1],P[1][0]-P[0][0])})}));
   const rot=spots.map(()=>[]);hs.forEach((h,i)=>rot[h.u].push(i));rot.forEach(r=>r.sort((a,b)=>hs[a].ang-hs[b].ang));
@@ -509,7 +595,10 @@ function movesLeft(){
     if(!ids.length)add(hf,root);
     ids.forEach(i=>{const f=i==outer?hf:i;cyc[i].n.forEach(s=>add(f,s))});
   });
-  for(const set of faces.values()){
+  return faces;
+}
+function movesLeft(){
+  for(const set of faceSets().values()){
     let live=0;
     for(const s of set){const l=lives(spots[s]);if(l>1)return true;if(l>0)live++}
     if(live>1)return true;
@@ -527,8 +616,9 @@ function info(){
     :seat>=0&&turn!=seat?[t('Đợi '),b(turn),t(' đi nước tiếp theo…')]
     :[t('Lượt của '),b(turn),t(' · Nước đi: '+mv)]));
   if(over&&eloMsg)e.append(t('  '+eloMsg));
-  clocks();$('un').hidden=srv||seat>=0;$('un').disabled=ph!='play'||!hist.length||!go||tout;rmUI();$('nw').textContent=over?'Về sảnh':rzA?'Chắc chắn?':'Đầu hàng';$('nw').disabled=ph!='play'||(!over&&!go);
+  clocks();$('un').hidden=srv||seat>=0||botOn;$('un').disabled=ph!='play'||!hist.length||!go||tout;rmUI();$('nw').textContent=over?'Về sảnh':rzA?'Chắc chắn?':'Đầu hàng';$('nw').disabled=ph!='play'||(!over&&!go);
   if(over&&ph=='play'&&!ended){ended=true;endFx()}
+  botKick();
 }
 function draw(){
   g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);
@@ -556,7 +646,7 @@ function draw(){
   });
 }
 
-const canPlay=()=>go&&!over&&!(seat>=0&&turn!=seat);
+const canPlay=()=>go&&!over&&!(seat>=0&&turn!=seat)&&!(botOn&&turn==1);
 const hit=w=>canPlay()?spots.findIndex(p=>lives(p)>0&&Math.hypot(p.x-w[0],p.y-w[1])<Math.max(R+8,16/cam.z)):-1;
 cv.onpointerdown=e=>{
   cv.setPointerCapture(e.pointerId);const q=pos(e);ptr.set(e.pointerId,q);
@@ -582,8 +672,8 @@ cv.onpointerleave=()=>{if(hov>=0&&!cur){hov=-1;draw()}};
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(pos(e),cam.z*Math.exp(-e.deltaY*.0015));draw()},{passive:false});
 $('zi').onclick=()=>{zoomAt([W/2,H/2],cam.z*1.3);draw()};$('zo').onclick=()=>{zoomAt([W/2,H/2],cam.z/1.3);draw()};$('ft').onclick=fit;
 $('un').onclick=undo;
-$('rm').onclick=()=>{if(!over||ph!='play')return;if(!srv){toLobby();rdy=[true,true];runCount();return}if(!rmOK||!socket)return;socket.emit('rematch',{on:rmS!=1})};
-$('nw').onclick=()=>{if(over||ph!='play'){toLobby(1);return}if(!rzA){rzA=true;setTimeout(()=>{rzA=false;info()},3000);info();return}rzA=false;const i=seat>=0?seat:turn;if(srv)socket.emit('game_action',{t:'resign',i});resign(i)};
+$('rm').onclick=()=>{if(!over||ph!='play')return;if(!srv){const k=lastKind;toLobby();if(k=='bot')startBot();else{rdy=[true,true];runCount()}return}if(!rmOK||!socket)return;socket.emit('rematch',{on:rmS!=1})};
+$('nw').onclick=()=>{if(over||ph!='play'){toLobby(1);return}if(!rzA){rzA=true;setTimeout(()=>{rzA=false;info()},3000);info();return}rzA=false;const i=botOn?0:seat>=0?seat:turn;if(srv){socket.emit('game_action',{t:'resign',i});return}resign(i)};
 $('n').onchange=$('tm').onchange=()=>{if(!srv){rdy=[false,false];lobbyUI();info()}};
 [0,1].forEach(i=>$('r'+i).onclick=()=>{if(ph=='lobby'&&!srv){setRdy(i,!rdy[i])}});
 $('mu').onclick=()=>{setMute(!mute);snd('ready')};
@@ -618,6 +708,7 @@ function showNameErr(msg){
 }
 
 function isFbNameTaken(candidate){
+  if(acct)return false;
   const low=candidate.toLowerCase();
   for(const [k,u] of Object.entries(allFbUsers)){
     if(k!==pid && u && u.name && u.name.toLowerCase()===low) return true;
@@ -626,7 +717,7 @@ function isFbNameTaken(candidate){
 }
 
 function syncToFirebase(rec){
-  if(!fbDb||!rec||!rec.pub)return;
+  if(acct||!fbDb||!rec||!rec.pub)return;
   try{ fbDb.ref('users/'+pid).update({pub:rec.pub,name:rec.name,elo:rec.elo,games:rec.games||0,updatedAt:Date.now()}); }catch(e){}
 }
 if(fbDb){
@@ -642,11 +733,12 @@ if(fbDb){
 
 function qmUI(){
   const ok=!!socket&&socket.connected,b=$('qb');
-  b.textContent=searching?'✕ Hủy tìm trận':'⚡ Bắt đầu ván đấu';
+  b.textContent=searching?'✕ Hủy tìm trận':'⚡ Tìm trận xếp hạng';
+  if(!searching&&searchT){clearInterval(searchT);searchT=0}
   b.classList.toggle('cancel',searching);
-  b.disabled=!ok||(!searching&&(seat>=0||ph!='lobby'));
+  b.disabled=!ok||!idOK||(!searching&&(seat>=0||ph!='lobby'));
   $('pName').disabled=searching;
-  $('sv').textContent=!socket?'⚪ Chế độ Offline':ok?'🟢 Máy chủ Online':'🟠 Đang kết nối…';
+  $('sv').textContent=!socket?'⚪ Chế độ Offline':ok?'🟢 Máy chủ Online'+(acct?' · 👤 '+acct:' · Khách'):'🟠 Đang kết nối…';
   renderQ();
 }
 const pickMode=(n,tm)=>{document.querySelectorAll('#nPills .pill').forEach(x=>x.classList.toggle('active',x.dataset.n==n));document.querySelectorAll('#tmPills .pill').forEach(x=>x.classList.toggle('active',x.dataset.tm==tm));$('n').value=n;$('tm').value=tm};
@@ -700,7 +792,7 @@ $('qb').onclick=()=>{
       showNameErr('⚠️ Tên "' + candidate + '" đã có người dùng!');
       return;
     }
-    searching=true;qmsg('🔍 Đang tìm đối thủ...');
+    syncRated();searching=true;qmsg('🔍 Đang tìm đối thủ…');startSearchT();
     socket.emit('find_match',{pid,name:candidate,tm:+$('tm').value,n:+$('n').value});
   }else{searching=false;socket.emit('cancel_match');qmsg('')}
   qmUI();
@@ -713,7 +805,7 @@ const copy=async(t,el)=>{try{await navigator.clipboard.writeText(t);return true}
 
 $('rmk').onclick=()=>{
   if(!socket||!socket.connected) return ns('Lỗi: Cần kết nối máy chủ để tạo phòng.');
-  room=newRoom();
+  applyUnrated();room=newRoom();
   socket.emit('host_private', { code: room, n: +$('n').value, tm: +$('tm').value, pid, name: validName });
   $('rcode').value=room; $('rbox').hidden=false;
   ns('Phòng đã mở! Gửi mã 6 ký tự cho bạn.');
@@ -727,15 +819,170 @@ $('rjn').onclick=()=>{
 };
 $('rcpy').onclick=()=>copy(room,$('rcode'));
 
+// ---- Account (username + password) ----
+const tokenGet=()=>{try{return localStorage.getItem('sp-token')||''}catch(e){return ''}};
+const auMsg=(t,ok)=>{const e=$('auMsg');e.textContent=t||'';e.classList.toggle('ok',!!ok)};
+function authUI(){
+  const reg=authMode=='reg';
+  $('acctBtn').textContent=acct?'🚪 Đăng xuất':'👤 Đăng nhập';
+  $('acctBtn').dataset.tip=acct?'Đang đăng nhập: '+acct:'Đăng nhập hoặc tạo tài khoản để giữ Elo';
+  $('pName').readOnly=!!acct;
+  $('auPass2').hidden=!reg;$('auGo').textContent=reg?'Tạo tài khoản':'Đăng nhập';
+  $('tabLogin').classList.toggle('active',!reg);$('tabReg').classList.toggle('active',reg);
+  $('auPass').autocomplete=reg?'new-password':'current-password';
+  $('acctTxt').textContent=acct?'👤 '+acct+' — Elo được lưu theo tài khoản, đăng nhập ở thiết bị nào cũng chơi tiếp được.':'👤 Bạn đang chơi với tư cách Khách. Hãy đăng nhập hoặc đăng ký để giữ Elo và chơi ở bất kỳ thiết bị nào.';
+  $('acLogin').hidden=$('acReg').hidden=!!acct;$('acOut').hidden=!acct;
+  qmUI();
+}
+function openAuth(m){
+  if(!socket||!socket.connected){showNameErr('⚠️ Chưa kết nối máy chủ');return}
+  authMode=m;authUI();auMsg('');$('authModal').hidden=false;setTimeout(()=>$('auUser').focus(),50);
+}
+function doLogout(){
+  if(ph!='lobby'||searching){showNameErr('⚠️ Hãy thoát trận / hủy tìm trận trước khi đăng xuất');return}
+  if(socket)socket.emit('logout');
+}
+$('acctBtn').onclick=()=>acct?doLogout():openAuth('login');
+$('acLogin').onclick=()=>openAuth('login');$('acReg').onclick=()=>openAuth('reg');$('acOut').onclick=doLogout;
+$('tabLogin').onclick=()=>{authMode='login';auMsg('');authUI()};
+$('tabReg').onclick=()=>{authMode='reg';auMsg('');authUI()};
+$('auForm').onsubmit=e=>{
+  e.preventDefault();
+  const u=$('auUser').value.trim(),p=$('auPass').value;
+  if(!/^[A-Za-z0-9_]{3,16}$/.test(u))return auMsg('Tên đăng nhập gồm 3–16 ký tự: chữ, số hoặc dấu _');
+  if(authMode=='reg'){
+    if(p.length<6||p.length>72)return auMsg('Mật khẩu phải từ 6 đến 72 ký tự.');
+    if(p!==$('auPass2').value)return auMsg('Hai mật khẩu chưa khớp.');
+  }
+  if(!socket||!socket.connected)return auMsg('Chưa kết nối máy chủ.');
+  $('auGo').disabled=true;auMsg('Đang xử lý…',true);
+  socket.emit(authMode=='reg'?'register':'login',{username:u,password:p});
+};
+
+// ---- Modes: Rated (online, limited options) / Unrated (free options: Bot, Room, Local) ----
+const clampI=(v,a,b,d)=>{v=Math.round(+v);return isFinite(v)?Math.min(b,Math.max(a,v)):d};
+function applyUnrated(){const n=clampI($('uN').value,2,12,5),t=clampI($('uTm').value,0,60,3);$('uN').value=n;$('uTm').value=t;$('n').value=n;$('tm').value=t}
+function syncRated(){const n=document.querySelector('#nPills .pill.active'),t=document.querySelector('#tmPills .pill.active');if(n)$('n').value=n.dataset.n;if(t)$('tm').value=t.dataset.tm}
+function setTab(m){mode=m;$('tabRated').classList.toggle('active',m=='rated');$('tabUnr').classList.toggle('active',m=='unr');$('mRated').hidden=m!='rated';$('mUnr').hidden=m!='unr';if(m=='rated')syncRated();else applyUnrated()}
+$('tabRated').onclick=()=>{if(ph=='lobby'&&!searching)setTab('rated')};
+$('tabUnr').onclick=()=>{if(ph=='lobby'&&!searching)setTab('unr')};
+$('uN').onchange=$('uTm').onchange=applyUnrated;
+
+function startSearchT(){clearInterval(searchT);const t0=Date.now();searchT=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);if(s>=60){searchTimeout();return}if(searching)qmsg('🔍 Đang tìm đối thủ… '+s+'s / 60s')},1000)}
+function searchTimeout(){clearInterval(searchT);searchT=0;if(!searching)return;searching=false;if(socket)socket.emit('cancel_match');qmsg('');qmUI();$('nmModal').hidden=false;snd('bad')}
+$('nmRetry').onclick=()=>{$('nmModal').hidden=true;$('qb').click()};
+$('nmBot').onclick=()=>{$('nmModal').hidden=true;if(ph!='lobby'||seat>=0)return;$('uN').value=$('n').value;$('uTm').value=$('tm').value;setTab('unr');startBot()};
+
+// ---- Bot (PvE): candidate moves from the face structure, grid path-finding, 1-move lookahead ----
+function startBot(){botOn=true;lastKind='bot';names[1]='🤖 Bot';$('p1').value='🤖 Bot';rdy=[true,true];runCount()}
+function mobility(){let m=0;for(const set of faceSets().values()){let L=0;for(const s of set){const l=lives(spots[s]);if(l>1)m++;if(l>0)L++}m+=L*(L-1)/2}return m}
+function botCands(){
+  const out=[],seen=new Set();
+  for(const set of faceSets().values()){
+    const ls=[...set].filter(i=>lives(spots[i])>0);
+    for(let a=0;a<ls.length;a++){
+      if(lives(spots[ls[a]])>1&&!seen.has(ls[a]+'-'+ls[a])){seen.add(ls[a]+'-'+ls[a]);out.push([ls[a],ls[a]])}
+      for(let b=a+1;b<ls.length;b++){const x=Math.min(ls[a],ls[b]),y=Math.max(ls[a],ls[b]),k=x+'-'+y;if(!seen.has(k)){seen.add(k);out.push([x,y])}}
+    }
+  }
+  return out;
+}
+function simplify(P,t=3.5){
+  if(P.length<3)return P;let m=0,k=0;
+  for(let i=1;i<P.length-1;i++){const d=pd(P[i],P[0],P[P.length-1]);if(d>m){m=d;k=i}}
+  if(m<=t)return[P[0],P[P.length-1]];
+  return simplify(P.slice(0,k+1),t).slice(0,-1).concat(simplify(P.slice(k),t));
+}
+function route(a,b){   // shortest free path from spot a to spot b (at least ~70 long), or null
+  const A=spots[a],B=spots[b];let[x0,y0,x1,y1]=bbox();x0-=170;y0-=170;x1+=170;y1+=170;
+  let c=7;while((x1-x0)/c*((y1-y0)/c)>250000)c+=2;
+  const w=Math.ceil((x1-x0)/c),h=Math.ceil((y1-y0)/c),N=w*h,blk=new Uint8Array(N);
+  const mark=(x,y,r)=>{const i0=Math.max(0,Math.floor((x-r-x0)/c)),i1=Math.min(w-1,Math.floor((x+r-x0)/c)),j0=Math.max(0,Math.floor((y-r-y0)/c)),j1=Math.min(h-1,Math.floor((y+r-y0)/c));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=x0+(i+.5)*c-x,dy=y0+(j+.5)*c-y;if(dx*dx+dy*dy<=r*r)blk[j*w+i]=1}};
+  const nearAB=(x,y)=>Math.hypot(x-A.x,y-A.y)<R+12||Math.hypot(x-B.x,y-B.y)<R+12;
+  for(const l of lines)for(let i=0;i<l.p.length-1;i++){const p=l.p[i],q=l.p[i+1],k=Math.max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/3));for(let u=0;u<=k;u++){const x=p[0]+(q[0]-p[0])*u/k,y=p[1]+(q[1]-p[1])*u/k;mark(x,y,nearAB(x,y)?c*.6:9)}}
+  spots.forEach((s,i)=>{if(i!=a&&i!=b)mark(s.x,s.y,R+10)});
+  const seeds=s=>{const o=[],ci=Math.floor((s.x-x0)/c),cj=Math.floor((s.y-y0)/c),r=Math.ceil((R+12)/c);for(let j=cj-r;j<=cj+r;j++)for(let i=ci-r;i<=ci+r;i++){if(i<0||j<0||i>=w||j>=h||blk[j*w+i])continue;const dd=Math.hypot(x0+(i+.5)*c-s.x,y0+(j+.5)*c-s.y);if(dd>=R+4&&dd<=R+11)o.push(j*w+i)}return o};
+  const bfs=S=>{const d=new Int32Array(N).fill(-1),par=new Int32Array(N).fill(-1),q=[];for(const i of S){d[i]=0;q.push(i)}
+    for(let qi=0;qi<q.length;qi++){const i=q[qi],x=i%w,y=(i/w)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;const j=ny*w+nx;if(blk[j]||d[j]>=0)continue;d[j]=d[i]+1;par[j]=i;q.push(j)}}
+    return{d,par}};
+  const SA=bfs(seeds(A)),SB=bfs(seeds(B));
+  let best=-1,bt=1e9;
+  for(let i=0;i<N;i++){if(SA.d[i]<0||SB.d[i]<0)continue;const t=SA.d[i]+SB.d[i];if(t*c>=70&&t<bt){bt=t;best=i}}
+  if(best<0)return null;
+  const back=(par,i)=>{const o=[];for(;i>=0;i=par[i])o.push([x0+((i%w)+.5)*c,y0+(((i/w)|0)+.5)*c]);return o};
+  const pa=back(SA.par,best).reverse(),pb=back(SB.par,best);pb.shift();
+  return simplify([[A.x,A.y],...pa,...pb,[B.x,B.y]]);
+}
+function loopPts(a,th,rho){   // a small loop leaving spot a at angle th and coming back to it
+  const A=spots[a],L=R+12,f=.35,pt=(ang,r)=>[A.x+r*Math.cos(ang),A.y+r*Math.sin(ang)];
+  const q1=pt(th-f,L),q2=pt(th+f,L),D2=L*Math.cos(f)+Math.sqrt(Math.max(0,rho*rho-Math.pow(L*Math.sin(f),2)));
+  const cc=[A.x+Math.cos(th)*D2,A.y+Math.sin(th)*D2];
+  const rel=q=>{let d=Math.atan2(q[1]-cc[1],q[0]-cc[0])-th;return((d+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI};
+  const d1=rel(q1),d2=rel(q2),pts=[[A.x,A.y],q1];
+  for(let k=1;k<18;k++){const d=d1+(d2-d1)*k/18;pts.push([cc[0]+rho*Math.cos(th+d),cc[1]+rho*Math.sin(th+d)])}
+  pts.push(q2,[A.x,A.y]);return pts;
+}
+function drive(s,pts){   // draw the curve through the normal rules (extend/legal/commit); true if the move was made
+  cur={s,path:[[spots[s].x,spots[s].y]]};let ok=false;
+  for(const q of pts){extend(q);if(!cur){ok=true;break}if(cur.bad)break}
+  cur=null;return ok;
+}
+function plan(c,base){
+  const[a,b]=c;if(a!=b)return route(a,b);
+  const t0=Math.random()*6.283;
+  for(let k=0;k<16;k++)for(const rho of[24,34]){const th=t0+k*Math.PI/8,pts=loopPts(a,th,rho),ok=drive(a,pts);({spots,lines}=JSON.parse(base));if(ok)return pts}
+  return null;
+}
+function botPlay(){   // play one move for the side to move; false if nothing could be drawn
+  const cands=botCands().sort(()=>Math.random()-.5).slice(0,8),base=snap();let best=null;
+  dry=true;
+  for(const c of cands){
+    const pts=plan(c,base);if(!pts)continue;
+    const ok=drive(c[0],pts),m=ok&&movesLeft()?mobility():0;
+    ({spots,lines}=JSON.parse(base));
+    if(!ok)continue;
+    if(!best||m<best.m){best={c,pts,m};if(m==0)break}   // prefer the move that leaves the opponent the fewest options (0 = wins)
+  }
+  dry=false;
+  return best?drive(best.c[0],best.pts):false;
+}
+function botKick(){if(botOn&&ph=='play'&&go&&!over&&turn==1&&!cur&&!botBusy){botBusy=true;setTimeout(botMove,750)}}
+function botMove(){
+  botBusy=false;
+  if(!botOn||ph!='play'||!go||over||cur||turn!=1)return;
+  if(botPlay()){botTry=0;return}
+  if(++botTry<5){heat=1;wake();botBusy=true;setTimeout(botMove,1300);return}   // cramped: let the lines spread out and try again
+  botTry=0;over=true;turn=1;tout=rz=fo=false;eloMsg='🤖 Bot không tìm được nước đi hợp lệ.';info();draw();
+}
+
 if(socket){
-  socket.on('connect',()=>{socket.emit('set_name',{pid,name:myName()});qmUI()});
+  socket.on('connect',()=>{idOK=false;const tk=tokenGet();if(tk)socket.emit('resume',{token:tk});else socket.emit('set_name',{pid,name:myName()});syncTime();qmUI()});
+  socket.on('auth_ok',d=>{
+    acct=d.username;try{localStorage.setItem('sp-token',d.token)}catch(e){}
+    $('authModal').hidden=true;$('auPass').value=$('auPass2').value='';$('auGo').disabled=false;auMsg('');
+    authUI();qmsg('✅ Đã đăng nhập: '+acct);snd('ready');
+  });
+  socket.on('auth_error',m=>{
+    if(m&&m.silent){try{localStorage.removeItem('sp-token')}catch(e){}acct=null;authUI();socket.emit('set_name',{pid,name:myName()});return}
+    $('auGo').disabled=false;auMsg((m&&m.msg)||'Có lỗi xảy ra.');snd('bad');
+  });
+  socket.on('auth_out',()=>{
+    acct=null;try{localStorage.removeItem('sp-token')}catch(e){}
+    let nm='';try{nm=localStorage.getItem('sp-name')||''}catch(e){}
+    validName=nm||('Player'+(100+Math.floor(Math.random()*900)));
+    $('pName').value=validName;names[0]=validName;if(ph=='lobby')$('p0').value=validName;
+    authUI();qmsg('Đã đăng xuất.');socket.emit('set_name',{pid,name:validName});
+  });
   socket.on('connect_error',qmUI);
-  socket.on('disconnect',()=>{searching=false;if(srv){leaveSrv(false);toLobby();qmsg('⚠️ Mất kết nối máy chủ.')}qmUI()});
+  socket.on('pg',cb=>{if(typeof cb==='function')cb()});
+  socket.on('move_ack',m=>{if(!srv||!m||!Array.isArray(m.clk))return;clkBase=m.clk;turnTs=m.ts;lsec=-1;if(m.turn===0||m.turn===1)turn=m.turn});
+  socket.on('search_timeout',()=>{if(searching)searchTimeout()});
+  socket.on('disconnect',()=>{idOK=false;searching=false;if(srv){leaveSrv(false);toLobby();qmsg('⚠️ Mất kết nối máy chủ.')}qmUI()});
   socket.on('profile',p=>{
     myPub=p.pub;validName=p.name;
     $('pName').value=validName;names[0]=validName;if(ph=='lobby')$('p0').value=validName;
-    try{localStorage.setItem('sp-name',validName)}catch(e){}
-    $('myElo').textContent=p.elo;syncToFirebase(p);renderLb();
+    if(!acct)try{localStorage.setItem('sp-name',validName)}catch(e){}
+    $('myElo').textContent=p.elo;syncToFirebase(p);renderLb();idOK=true;qmUI();
   });
   socket.on('name_error',m=>{
     searching=false;qmUI();qmsg('');
@@ -754,7 +1001,9 @@ if(socket){
     $('p0').value=names[0];$('p1').value=names[1];
     $('n').value=d.spots.length;$('tm').value=d.tm;
     [0,1].forEach(i=>{const e=$('e'+i);e.textContent='Elo '+d.elo[i];e.hidden=d.isPrivate;});
-    rdy=[true,true];lobbyUI();runCount(d);
+    rdy=[true,true];lobbyUI();
+    {const l0=Math.round((+d.tm||0)*60000);clkBase=[l0,l0];turnTs=d.startAt||serverNow();goAtL=d.startAt?d.startAt-off:0}
+    runCount(d);
   });
   
   socket.on('game_action',m=>{
@@ -762,8 +1011,8 @@ if(socket){
     if(m.t=='name'&&(m.i===0||m.i===1)){names[m.i]=String(m.v).slice(0,16);$('p'+m.i).value=names[m.i];info()}
     else if(m.t=='resign'&&(m.i===0||m.i===1))resign(m.i);
     else if(m.t=='state'){
-      const o=JSON.parse(m.s),pd=spots.map(q=>q.d);({spots,lines,turn,over,tout,clk,lim}=o);
-      $('n').value=o.n;$('tm').value=lim/60000;hist=[];cur=null;last=performance.now();
+      const o=JSON.parse(m.s),pd=spots.map(q=>q.d);({spots,lines,turn,lim}=o);over=tout=false;clkBase=o.clk;clk=o.clk.slice();turnTs=m.ts||serverNow();lsec=-1;
+      hist=[];cur=null;last=performance.now();
       if(m.lot){clearTimeout(cdt);$('cd').hidden=true;rz=ended=warned=false;lsec=-1;cam={x:0,y:0,z:1};setPh('play');lottery(turn)}
       else{lt++;$('lot').hidden=true;go=true;if(spots.length>pd.length)satFx(pd,pc(turn^1))}
       info();draw();warm();
@@ -797,5 +1046,5 @@ $('th').onclick=()=>th(document.documentElement.dataset.theme=='dark'?'light':'d
 let t0;try{t0=localStorage.getItem('sp-theme')}catch(e){}
 th(t0||'dark');
 setInterval(clockTick,200);
-spots=[];lines=[];hist=[];turn=0;over=false;setMute(mute);setPh('lobby');info();draw();
+spots=[];lines=[];hist=[];turn=0;over=false;setMute(mute);authUI();setTab('rated');setPh('lobby');info();draw();
 </script></body></html>
