@@ -274,7 +274,7 @@ const profileOf = (rec) => ({ pub: rec.pub, name: rec.name, elo: rec.elo, games:
 function getLeaderboard() {
   const online = new Set(Object.values(users).map((u) => u.pid));
   return [...ratings.entries()]
-    .filter(([pid, r]) => r.games > 0 || online.has(pid))
+    .filter(([pid, r]) => accountPids.has(pid) && (r.games > 0 || online.has(pid)))   // registered accounts only, never guests
     .map(([pid, r]) => ({ pub: r.pub, name: r.name, elo: r.elo, games: r.games, online: online.has(pid) }))
     .sort((a, b) => b.elo - a.elo || b.games - a.games)
     .slice(0, LEADERBOARD_SIZE);

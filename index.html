@@ -722,12 +722,7 @@ function syncToFirebase(rec){
 }
 if(fbDb){
   fbDb.ref('users').on('value',snap=>{
-    allFbUsers=snap.val()||{};
-    const arr=[];
-    Object.values(allFbUsers).forEach(v=>{if(v&&v.name)arr.push(v)});
-    arr.sort((a,b)=>(b.elo||500)-(a.elo||500));
-    lbData=arr.slice(0,10);
-    renderLb();
+    allFbUsers=snap.val()||{};   // only used to pre-check names; the leaderboard comes from the server (accounts only)
   });
 }
 
@@ -991,7 +986,7 @@ if(socket){
     if(m&&m.currentName){validName=m.currentName;$('pName').value=validName;names[0]=validName;$('p0').value=validName;}
     showNameErr('⚠️ '+((m&&m.msg)||'Tên này đã có người sử dụng!'));
   });
-  socket.on('leaderboard_update',d=>{if(!fbDb||!lbData.length){lbData=Array.isArray(d)?d:[];renderLb()}});
+  socket.on('leaderboard_update',d=>{lbData=Array.isArray(d)?d.slice(0,10):[];renderLb()});
   socket.on('waiting_for_match',()=>qmsg('⏳ Đang chờ người chơi khác cùng chế độ…'));
   socket.on('match_error',m=>{searching=false;qmsg('⚠️ '+((m&&m.msg)||'Lỗi ghép trận.'));qmUI();if(m&&m.needLogin)openAuth('login')});
   socket.on('private_error', m => ns(m.msg || 'Lỗi kết nối phòng.'));
