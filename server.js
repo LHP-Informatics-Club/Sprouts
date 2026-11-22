@@ -530,6 +530,11 @@ io.on('connection', (socket) => {
 
   // --- MULTI-MODE QUICK MATCHMAKING ---
   socket.on('find_match', (data) => {
+    // Rated games are for registered accounts only (guests can still play friend rooms, bot and local games)
+    const who = users[socket.id];
+    if (!who || !who.auth) {
+      return socket.emit('match_error', { msg: 'Chế độ xếp hạng cần đăng nhập. Hãy đăng nhập hoặc đăng ký tài khoản.', needLogin: true });
+    }
     const { rec, nameConflict, attemptedName } = identify(socket, data);
     if (nameConflict) {
       return socket.emit('name_error', {

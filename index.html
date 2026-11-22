@@ -737,6 +737,7 @@ function qmUI(){
   if(!searching&&searchT){clearInterval(searchT);searchT=0}
   b.classList.toggle('cancel',searching);
   b.disabled=!ok||!idOK||(!searching&&(seat>=0||ph!='lobby'));
+  if(!searching&&!acct)b.textContent='🔒 Đăng nhập để chơi xếp hạng';
   $('pName').disabled=searching;
   $('sv').textContent=!socket?'⚪ Chế độ Offline':ok?'🟢 Máy chủ Online'+(acct?' · 👤 '+acct:' · Khách'):'🟠 Đang kết nối…';
   renderQ();
@@ -785,6 +786,7 @@ $('pName').onchange=()=>{
 
 $('qb').onclick=()=>{
   if(!socket||!socket.connected)return;
+  if(!searching&&!acct){qmsg('🔒 Chơi xếp hạng cần có tài khoản.');openAuth('login');return}
   if(!searching){
     const candidate=myName();
     if(isFbNameTaken(candidate)){
@@ -830,7 +832,7 @@ function authUI(){
   $('auPass2').hidden=!reg;$('auGo').textContent=reg?'Tạo tài khoản':'Đăng nhập';
   $('tabLogin').classList.toggle('active',!reg);$('tabReg').classList.toggle('active',reg);
   $('auPass').autocomplete=reg?'new-password':'current-password';
-  $('acctTxt').textContent=acct?'👤 '+acct+' — Elo được lưu theo tài khoản, đăng nhập ở thiết bị nào cũng chơi tiếp được.':'👤 Bạn đang chơi với tư cách Khách. Hãy đăng nhập hoặc đăng ký để giữ Elo và chơi ở bất kỳ thiết bị nào.';
+  $('acctTxt').textContent=acct?'👤 '+acct+' — Elo được lưu theo tài khoản, đăng nhập ở thiết bị nào cũng chơi tiếp được.':'👤 Bạn đang là Khách: chỉ chơi được chế độ Giao hữu. Hãy đăng nhập hoặc đăng ký để chơi Xếp hạng, giữ Elo và chơi ở bất kỳ thiết bị nào.';
   $('acLogin').hidden=$('acReg').hidden=!!acct;$('acOut').hidden=!acct;
   qmUI();
 }
@@ -991,7 +993,7 @@ if(socket){
   });
   socket.on('leaderboard_update',d=>{if(!fbDb||!lbData.length){lbData=Array.isArray(d)?d:[];renderLb()}});
   socket.on('waiting_for_match',()=>qmsg('⏳ Đang chờ người chơi khác cùng chế độ…'));
-  socket.on('match_error',m=>{searching=false;qmsg('⚠️ '+((m&&m.msg)||'Lỗi ghép trận.'));qmUI()});
+  socket.on('match_error',m=>{searching=false;qmsg('⚠️ '+((m&&m.msg)||'Lỗi ghép trận.'));qmUI();if(m&&m.needLogin)openAuth('login')});
   socket.on('private_error', m => ns(m.msg || 'Lỗi kết nối phòng.'));
   
   socket.on('match_start',d=>{
