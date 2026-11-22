@@ -522,39 +522,58 @@ function rs(l,h=12){
   for(let k=1,j=1;k<n-1;k++){const t=T*k/(n-1);while(c[j]<t)j++;const u=(t-c[j-1])/((c[j]-c[j-1])||1);o.push([p[j-1][0]+(p[j][0]-p[j-1][0])*u,p[j-1][1]+(p[j][1]-p[j-1][1])*u])}
   o.push(p[p.length-1]);if(!bad(o,l))l.p=o;
 }
-function relax(hf=1){
+// How strongly a stroke being drawn pushes things: lines (radius, strength, pull-back, max) and spots (same; max stays below the 19 used to catch a spot).
+// Gentle on purpose: only things within ~25 units of the stroke are nudged.
+const LR=25,LK=.117,LB=0,LC=17,SR=20,SK=.1,SB=0,SC=5;   // = the first version's 75/.35/50 and 60/.3/16 divided by 3
+function relax(hf=1,stk){   // stk = the stroke being drawn (or undefined)
   let mv=0;const hash=new Map(),HC=40;
   lines.forEach((l,e)=>{const A=spots[l.a],B=spots[l.b],z=l.p[l.p.length-1];l.p[0][0]=A.x;l.p[0][1]=A.y;z[0]=B.x;z[1]=B.y;
     l.p.forEach((q,i)=>{if(i&&i<l.p.length-1){const k=Math.floor(q[0]/HC)*65536+Math.floor(q[1]/HC);if(!hash.has(k))hash.set(k,[]);hash.get(k).push([e,i])}})});
   const near=(x,y,f)=>{const cx=Math.floor(x/HC),cy=Math.floor(y/HC);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=hash.get((cx+a)*65536+cy+b);if(L)L.forEach(f)}};
-  const segOK=(A,B)=>{let ok=true;near((A[0]+B[0])/2,(A[1]+B[1])/2,([f,j])=>{if(!ok)return;const q=lines[f].p;if(cross(A,B,q[j-1],q[j])||cross(A,B,q[j],q[j+1]))ok=false});return ok};
-  const push=(o,kx,ky,fx,fy,test)=>{fx*=hf;fy*=hf;const m=Math.hypot(fx,fy);if(m<.06)return;if(m>9){fx*=9/m;fy*=9/m}o[kx]+=fx;o[ky]+=fy;if(test())mv=Math.max(mv,Math.hypot(fx,fy));else{o[kx]-=fx;o[ky]-=fy}};
+  const segOK=(A,B)=>{let ok=true;near((A[0]+B[0])/2,(A[1]+B[1])/2,([f,j])=>{if(!ok)return;const q=lines[f].p;if(cross(A,B,q[j-1],q[j])||cross(A,B,q[j],q[j+1]))ok=false});
+    if(ok&&stk){const P=stk.path;for(let i=0;i<P.length-1;i++)if(cross(A,B,P[i],P[i+1])){ok=false;break}}   // never cross the stroke
+    return ok};
+  const push=(o,kx,ky,fx,fy,test,lim)=>{fx*=hf;fy*=hf;
+    if(lim){const tx=o[kx]+fx-lim[0],ty=o[ky]+fy-lim[1],d=Math.hypot(tx,ty);if(d>lim[2]){fx=lim[0]+tx*lim[2]/d-o[kx];fy=lim[1]+ty*lim[2]/d-o[ky]}}   // pushed away, but only up to a limit
+    const m=Math.hypot(fx,fy);if(m<.06)return;if(m>9){fx*=9/m;fy*=9/m}o[kx]+=fx;o[ky]+=fy;if(test())mv=Math.max(mv,Math.hypot(fx,fy));else{o[kx]-=fx;o[ky]-=fy}};
   const rep=(x,y,ox,oy,r,k)=>{const dx=x-ox,dy=y-oy,dd=Math.hypot(dx,dy);return dd<r&&dd>.01?[dx*k*(r-dd)/dd,dy*k*(r-dd)/dd]:[0,0]};
-  lines.forEach((l,e)=>{const p=l.p,n=p.length;
+  const S=stk?stk.path.filter((_,i)=>i%2==0||i==stk.path.length-1):[],bs=stk&&stk.base;
+  lines.forEach((l,e)=>{const p=l.p,n=p.length,bl=bs&&bs.lines[e]&&bs.lines[e].length==n?bs.lines[e]:null;
     for(let i=1;i<n-1;i++){const q=p[i];
       let fx=.5*((p[i-1][0]+p[i+1][0])/2-q[0]),fy=.5*((p[i-1][1]+p[i+1][1])/2-q[1]);
       near(q[0],q[1],([f,j])=>{if(f==e&&Math.abs(j-i)<5)return;const o=lines[f].p[j],r=rep(q[0],q[1],o[0],o[1],34,.5);fx+=r[0];fy+=r[1]});
       spots.forEach((s,si)=>{if(l.a==si||l.b==si)return;const r=rep(q[0],q[1],s.x,s.y,44,.4);fx+=r[0];fy+=r[1]});
-      push(q,0,1,fx,fy,()=>segOK(p[i-1],q)&&segOK(q,p[i+1]));
+      if(bl){for(const o of S){const r=rep(q[0],q[1],o[0],o[1],LR,LK);fx+=r[0];fy+=r[1]}fx-=LB*(q[0]-bl[i][0]);fy-=LB*(q[1]-bl[i][1])}   // pushed by the stroke, gently pulled back to where it was
+      push(q,0,1,fx,fy,()=>segOK(p[i-1],q)&&segOK(q,p[i+1]),bl?[bl[i][0],bl[i][1],LC]:undefined);
     }});
   spots.forEach((s,si)=>{
     if(s.hx===undefined){s.hx=s.x;s.hy=s.y}
+    if(stk&&si===stk.s)return;   // the spot being drawn from stays put
     let fx=.05*(s.hx-s.x),fy=.05*(s.hy-s.y);
     lines.forEach(l=>{if(l.a==si){const o=l.p[1];fx+=.12*(o[0]-s.x);fy+=.12*(o[1]-s.y)}if(l.b==si){const o=l.p[l.p.length-2];fx+=.12*(o[0]-s.x);fy+=.12*(o[1]-s.y)}});
     near(s.x,s.y,([f,j])=>{const L=lines[f];if(L.a==si||L.b==si)return;const o=L.p[j],r=rep(s.x,s.y,o[0],o[1],44,.4);fx+=r[0];fy+=r[1]});
     spots.forEach((t,ti)=>{if(ti!=si){const r=rep(s.x,s.y,t.x,t.y,90,.25);fx+=r[0];fy+=r[1]}});
+    if(bs&&bs.spots[si]){for(const o of S){const r=rep(s.x,s.y,o[0],o[1],SR,SK);fx+=r[0];fy+=r[1]}fx-=SB*(s.x-bs.spots[si][0]);fy-=SB*(s.y-bs.spots[si][1])}
     const sy=()=>lines.forEach(l=>{if(l.a==si){l.p[0][0]=s.x;l.p[0][1]=s.y}if(l.b==si){const z=l.p[l.p.length-1];z[0]=s.x;z[1]=s.y}});
-    push(s,'x','y',fx,fy,()=>{sy();return lines.every(l=>(l.a!=si||segOK(l.p[0],l.p[1]))&&(l.b!=si||segOK(l.p[l.p.length-2],l.p[l.p.length-1])))});
+    push(s,'x','y',fx,fy,()=>{sy();return lines.every(l=>(l.a!=si||segOK(l.p[0],l.p[1]))&&(l.b!=si||segOK(l.p[l.p.length-2],l.p[l.p.length-1])))},bs&&bs.spots[si]?[bs.spots[si][0],bs.spots[si][1],SC]:undefined);   // spots move at most 16, less than the 19 used to "catch" a spot, so a target can always be reached
     sy();
   });
-  if(++fc%30==0)lines.forEach(l=>{if(!l.L||Math.abs(len(l.p)-l.L)>.25*l.L)rs(l)});
+  if(!stk&&++fc%30==0)lines.forEach(l=>{if(!l.L||Math.abs(len(l.p)-l.L)>.25*l.L)rs(l)});
   return mv;
 }
 function wake(){if(!run){run=true;requestAnimationFrame(tick)}}
 function warm(){fc=0;heat=1;wake()}
+const strokeBase=()=>({lines:lines.map(l=>l.p.map(q=>[q[0],q[1]])),spots:spots.map(s=>[s.x,s.y])});
 // The lines cool down: strong moves at first, then smaller and smaller until everything stops (no endless shaking).
 function tick(){
-  run=false;if(cur||!lines.length||heat<.08)return;
+  run=false;if(!lines.length)return;
+  if(cur){   // drawing: the old lines and spots keep making room around the stroke
+    if(!cur.base)return;
+    heat=Math.max(heat,.8);let m=0;const it=lines.reduce((t,l)=>t+l.p.length,0)<900?3:1;
+    for(let q=0;q<it;q++)m=Math.max(m,relax(heat,cur));
+    draw();if(m>.03)wake();return;
+  }
+  if(heat<.08)return;
   let m=0;const it=lines.reduce((t,l)=>t+l.p.length,0)<900?4:2;for(let q=0;q<it;q++)m=Math.max(m,relax(heat));
   heat*=.982;if(m<.02&&heat<.6)heat=0;
   draw();if(heat>=.08)wake();
@@ -640,9 +659,9 @@ const canPlay=()=>go&&!over&&!(seat>=0&&turn!=seat)&&!(botOn&&turn==1);
 const hit=w=>canPlay()?spots.findIndex(p=>lives(p)>0&&Math.hypot(p.x-w[0],p.y-w[1])<Math.max(R+8,16/cam.z)):-1;
 cv.onpointerdown=e=>{
   cv.setPointerCapture(e.pointerId);const q=pos(e);ptr.set(e.pointerId,q);
-  if(ptr.size>1){cur=null;pan=null;const[a,b]=[...ptr.values()];pv={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};draw();return}
+  if(ptr.size>1){if(cur){cur=null;warm()}pan=null;const[a,b]=[...ptr.values()];pv={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};draw();return}
   const s=hit(wld(q));
-  if(s>=0)cur={s,path:[[spots[s].x,spots[s].y]]};
+  if(s>=0){cur={s,path:[[spots[s].x,spots[s].y]],base:strokeBase()};heat=Math.max(heat,.8);wake()}
   else{pan={q,x:cam.x,y:cam.y};cv.style.cursor='grabbing'}
   draw();
 };
@@ -656,8 +675,9 @@ cv.onpointermove=e=>{
   const w=wld(q);
   if(!cur){const h=hit(w);if(h!=hov){hov=h;cv.style.cursor=h<0?'grab':'pointer';draw()}return}
   cur.q=w;extend(w);draw();
+  if(cur){heat=Math.max(heat,.8);wake()}   // let the old lines and spots make room around the stroke
 };
-cv.onpointerup=cv.onpointercancel=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pv=null;pan=null;cur=null;cv.style.cursor='grab';draw();wake()};
+cv.onpointerup=cv.onpointercancel=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pv=null;pan=null;cur=null;cv.style.cursor='grab';draw();warm()};
 cv.onpointerleave=()=>{if(hov>=0&&!cur){hov=-1;draw()}};
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(pos(e),cam.z*Math.exp(-e.deltaY*.0015));draw()},{passive:false});
 $('zi').onclick=()=>{zoomAt([W/2,H/2],cam.z*1.3);draw()};$('zo').onclick=()=>{zoomAt([W/2,H/2],cam.z/1.3);draw()};$('ft').onclick=fit;
