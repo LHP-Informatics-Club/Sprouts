@@ -111,6 +111,9 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
 .num-row{display:flex;gap:12px;flex-wrap:wrap}.num-row label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--mut)}
 .num-row input{width:6.5em;font:600 .95rem var(--f);padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--ink)}
 .unr-hint{font-size:.78rem;color:var(--mut);margin-top:-6px}
+.stack-btn.active{border-color:var(--green)}
+.lv-scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.lv-scale .pill{padding:12px 0;font-size:1.1rem;font-weight:800;text-align:center}
+.lv-ends{display:flex;justify-content:space-between;gap:8px;font-size:.72rem;color:var(--mut);margin-top:6px}
 </style></head><body data-ph="lobby"><main>
 
 <header class="topbar">
@@ -256,6 +259,23 @@ body[data-ph=lobby] .sheet,body[data-ph=lobby] .bar,body[data-ph=count] .sheet,b
   </div>
 </div>
 
+<div class="modal-bg" id="lvModal" hidden>
+  <div class="modal">
+    <div class="modal-hd"><h3>🤖 Độ khó của Bot</h3><button class="close-x" data-close="lvModal">✕</button></div>
+    <p id="lvInfo" style="font-size:.85rem;color:var(--mut);margin-bottom:10px"></p>
+    <div class="lv-scale" id="lvScale">
+      <button type="button" class="pill" data-lv="1">1</button>
+      <button type="button" class="pill" data-lv="2">2</button>
+      <button type="button" class="pill active" data-lv="3">3</button>
+      <button type="button" class="pill" data-lv="4">4</button>
+      <button type="button" class="pill" data-lv="5">5</button>
+    </div>
+    <div class="lv-ends"><span>Dễ · nhìn trước 1 nước</span><span>Khó · nhìn trước 5 nước</span></div>
+    <p id="lvDesc" style="min-height:3.2em;margin:10px 0"></p>
+    <button type="button" id="lvGo" class="btn-green">▶ Bắt đầu ván đấu</button>
+  </div>
+</div>
+
 <div class="modal-bg" id="nmModal" hidden>
   <div class="modal">
     <div class="modal-hd"><h3>⏱️ Chưa tìm thấy đối thủ</h3><button class="close-x" data-close="nmModal">✕</button></div>
@@ -309,7 +329,7 @@ try {
 $('helpBtn').onclick=()=>$('helpModal').hidden=false;
 $('friendBtn').onclick=()=>{applyUnrated();$('rmInfo').textContent='Ván này: '+$('n').value+' chấm · '+(+$('tm').value?$('tm').value+' phút mỗi người':'không giới hạn thời gian')+' · không tính Elo';$('netModal').hidden=false};
 $('localBtn').onclick=()=>{if(ph!='lobby'||seat>=0)return;applyUnrated();lastKind='local';rdy=[true,true];runCount()};
-$('botBtn').onclick=()=>{if(ph!='lobby'||seat>=0)return;applyUnrated();startBot()};
+$('botBtn').onclick=()=>{if(ph!='lobby'||seat>=0)return;applyUnrated();openLv()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).hidden=true);
 document.querySelectorAll('.modal-bg').forEach(m=>m.onclick=e=>{if(e.target===m)m.hidden=true});
 
@@ -326,7 +346,7 @@ document.querySelectorAll('#nPills .pill').forEach(b=>b.onclick=()=>{
 
 const W=900,H=600,R=11,D=2;cv.width=W*D;cv.height=H*D;
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(),pc=p=>css(p?'--p2':'--p1');
-let dry=false,botOn=false,botBusy=false,botTry=0,lastKind='local',spots,lines,turn,over,hist,cur,go=false,tout=false,lim=0,clk=[0,0],last=0,lt=0,hov=-1,me=-1,seat=-1,run=false,fc=0,pan=null,pv=null,cam={x:0,y:0,z:1};
+let botLvl=3,botThink=false,dry=false,botOn=false,botBusy=false,botTry=0,lastKind='local',spots,lines,turn,over,hist,cur,go=false,tout=false,lim=0,clk=[0,0],last=0,lt=0,hov=-1,me=-1,seat=-1,run=false,fc=0,pan=null,pv=null,cam={x:0,y:0,z:1};
 const names=['Player 1','Player 2'],ptr=new Map();
 let mode='rated',off=0,clkBase=[0,0],turnTs=0,goAtL=0,searchT=0,rttBest=1e9,acct=null,authMode='login',idOK=false,rmS=0,rmOK=false,heat=0,qData=[],ph='lobby',rdy=[false,false],cdt=0,rz=false,fo=false,srv=false,eloMsg='',rzA=false,ended=false,warned=false,lsec=-1,bt=0,fxr=false,mute=false,ac;const fx=[];
 try{mute=localStorage.getItem('sp-mute')=='1'}catch(e){}
@@ -377,7 +397,7 @@ function runCount(pre){
   setPh('count');const e=$('cd'),b=document.createElement('b');b.textContent='⚔️ Ván đấu bắt đầu!';e.replaceChildren(b);e.hidden=false;snd('chime');info();
   cdt=setTimeout(()=>{e.hidden=true;if(pre)newGame(pre);else if(seat!=1)newGame()},1050);
 }
-function toLobby(s){if(s){if(srv)leaveSrv(true);}clearTimeout(cdt);botOn=false;botBusy=false;goAtL=0;if(names[1]=='🤖 Bot'){names[1]='Player 2';$('p1').value='Player 2'}lt++;$('lot').hidden=$('cd').hidden=$('bn').hidden=true;spots=[];lines=[];hist=[];fx.length=0;over=tout=rz=fo=go=false;rmOK=false;rmS=0;eloMsg='';cur=null;rdy=[false,false];setPh('lobby');info();draw()}
+function toLobby(s){if(s){if(srv)leaveSrv(true);}clearTimeout(cdt);botOn=false;botBusy=false;goAtL=0;botThink=false;if(String(names[1]).startsWith('🤖')){names[1]='Player 2';$('p1').value='Player 2'}lt++;$('lot').hidden=$('cd').hidden=$('bn').hidden=true;spots=[];lines=[];hist=[];fx.length=0;over=tout=rz=fo=go=false;rmOK=false;rmS=0;eloMsg='';cur=null;rdy=[false,false];setPh('lobby');info();draw()}
 function resign(i){if(over||ph!='play')return;lt++;$('lot').hidden=true;go=true;turn=i;rz=true;over=true;tout=false;cur=null;info();draw()}
 function rmUI(){
   const b=$('rm');b.hidden=!(over&&ph=='play'&&(!srv||(rmOK&&seat>=0)));
@@ -486,7 +506,7 @@ function extend(q){
   for(;;){
     const a=P[P.length-1],d=Math.hypot(q[0]-a[0],q[1]-a[1]);if(d<5)break;
     const b=[a[0]+(q[0]-a[0])*5/d,a[1]+(q[1]-a[1])*5/d];
-    if(!legal(a,b,cur.s,-1)){cur.bad=true;if(!wb)snd('bad');break}
+    if(!legal(a,b,cur.s,-1)){cur.bad=true;if(!wb&&!cur.bot)snd('bad');break}   // the 'blocked' buzz is for the player's own stroke only
     P.push(b);
   }
   for(let k=0;k<spots.length;k++){
@@ -622,6 +642,7 @@ function info(){
   e.replaceChildren(...(over?(rz?[b(turn),t(' đầu hàng. '),b(turn^1),t(' thắng!')]:fo?[b(turn),t(' rời trận. '),b(turn^1),t(' thắng!')]:tout?[b(turn),t(' hết giờ. '),b(turn^1),t(' thắng!')]:[b(turn^1),t(' thắng sau '+mv+' nước đi!')])
     :ph!='play'?[t(ph=='count'?'Chuẩn bị vào trận…':rdy[0]||rdy[1]?'Đang chờ người chơi còn lại bấm Ready…':'Chọn chế độ chơi bên dưới để bắt đầu')]
     :!go?[t('🎲 Đang bốc thăm lượt đi đầu…')]
+    :botThink?[t('🤖 Bot Lv'+botLvl+' đang suy nghĩ…')]
     :seat>=0&&turn!=seat?[t('Đợi '),b(turn),t(' đi nước tiếp theo…')]
     :[t('Lượt của '),b(turn),t(' · Nước đi: '+mv)]));
   if(over&&eloMsg)e.append(t('  '+eloMsg));
@@ -875,10 +896,10 @@ $('uN').onchange=$('uTm').onchange=applyUnrated;
 function startSearchT(){clearInterval(searchT);const t0=Date.now();searchT=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);if(s>=60){searchTimeout();return}if(searching)qmsg('🔍 Đang tìm đối thủ… '+s+'s / 60s')},1000)}
 function searchTimeout(){clearInterval(searchT);searchT=0;if(!searching)return;searching=false;if(socket)socket.emit('cancel_match');qmsg('');qmUI();$('nmModal').hidden=false;snd('bad')}
 $('nmRetry').onclick=()=>{$('nmModal').hidden=true;$('qb').click()};
-$('nmBot').onclick=()=>{$('nmModal').hidden=true;if(ph!='lobby'||seat>=0)return;$('uN').value=$('n').value;$('uTm').value=$('tm').value;setTab('unr');startBot()};
+$('nmBot').onclick=()=>{$('nmModal').hidden=true;if(ph!='lobby'||seat>=0)return;$('uN').value=$('n').value;$('uTm').value=$('tm').value;setTab('unr');openLv()};
 
 // ---- Bot (PvE): candidate moves from the face structure, grid path-finding, 1-move lookahead ----
-function startBot(){botOn=true;lastKind='bot';names[1]='🤖 Bot';$('p1').value='🤖 Bot';rdy=[true,true];runCount()}
+function startBot(){botOn=true;lastKind='bot';names[1]='🤖 Bot Lv'+botLvl;$('p1').value=names[1];rdy=[true,true];runCount()}
 function mobility(){let m=0;for(const set of faceSets().values()){let L=0;for(const s of set){const l=lives(spots[s]);if(l>1)m++;if(l>0)L++}m+=L*(L-1)/2}return m}
 function botCands(){
   const out=[],seen=new Set();
@@ -927,7 +948,7 @@ function loopPts(a,th,rho){   // a small loop leaving spot a at angle th and com
   pts.push(q2,[A.x,A.y]);return pts;
 }
 function drive(s,pts){   // draw the curve through the normal rules (extend/legal/commit); true if the move was made
-  cur={s,path:[[spots[s].x,spots[s].y]]};let ok=false;
+  cur={s,path:[[spots[s].x,spots[s].y]],bot:true};let ok=false;
   for(const q of pts){extend(q);if(!cur){ok=true;break}if(cur.bad)break}
   cur=null;return ok;
 }
@@ -937,26 +958,95 @@ function plan(c,base){
   for(let k=0;k<16;k++)for(const rho of[24,34]){const th=t0+k*Math.PI/8,pts=loopPts(a,th,rho),ok=drive(a,pts);({spots,lines}=JSON.parse(base));if(ok)return pts}
   return null;
 }
-function botPlay(){   // play one move for the side to move; false if nothing could be drawn
-  const cands=botCands().sort(()=>Math.random()-.5).slice(0,8),base=snap();let best=null;
-  dry=true;
-  for(const c of cands){
-    const pts=plan(c,base);if(!pts)continue;
-    const ok=drive(c[0],pts),m=ok&&movesLeft()?mobility():0;
+// Levels 1-5: the level is how many moves ahead the bot looks. ks = candidate moves tried at each step, ms = thinking-time limit.
+const BOT=[
+  {d:1,ks:[6],ms:600,txt:'Chỉ tính nước đi của mình: chốt ván khi có thể, còn lại chọn nước có vẻ tốt nhất.'},
+  {d:2,ks:[6,4],ms:900,txt:'Tính cả nước bạn đáp trả, nên biết tránh để bạn đi nước cuối cùng.'},
+  {d:3,ks:[6,4,3],ms:1600,txt:'Đoán trước chuỗi 3 nước. Suy nghĩ tới ~1,5 giây mỗi nước.'},
+  {d:4,ks:[6,4,3,3],ms:2600,txt:'Đọc sâu 4 nước, đặc biệt mạnh ở những nước cuối ván. Suy nghĩ tới ~2,5 giây.'},
+  {d:5,ks:[6,4,3,3,2],ms:4000,txt:'Đọc sâu 5 nước, dự đoán cả những nước chốt ván. Suy nghĩ tới ~4 giây mỗi nước.'}];
+const LVL=n=>BOT[Math.min(5,Math.max(1,Math.round(n)))-1];
+function setLv(v){botLvl=Math.min(5,Math.max(1,Math.round(+v)||3));try{localStorage.setItem('sp-bot2',botLvl)}catch(e){}}
+// Pop-up shown by "Đấu với Bot": a 1-5 scale, then Start
+let lvSel=3;
+function pickLv(n){lvSel=n;document.querySelectorAll('#lvScale .pill').forEach(p=>p.classList.toggle('active',+p.dataset.lv==n));$('lvDesc').textContent='Mức '+n+' — nhìn trước '+n+' nước. '+LVL(n).txt}
+document.querySelectorAll('#lvScale .pill').forEach(p=>p.onclick=()=>pickLv(+p.dataset.lv));
+function openLv(){
+  if(ph!='lobby'||seat>=0)return;
+  $('lvInfo').textContent='Ván này: '+$('n').value+' chấm · '+(+$('tm').value?$('tm').value+' phút mỗi người':'không giới hạn thời gian')+' · không tính Elo';
+  pickLv(botLvl);$('lvModal').hidden=false;
+}
+$('lvGo').onclick=()=>{$('lvModal').hidden=true;if(ph!='lobby'||seat>=0)return;setLv(lvSel);startBot()};
+// Value of a position for the side about to move, when the search stops looking further.
+// Every move uses up exactly one "life", so whoever faces an ODD number of remaining moves makes the last move and wins.
+// Remaining moves = lives left - survivors; as a guess, one survivor per region that still has a live spot.
+let leafMode='par';
+function leaf(){
+  if(leafMode=='mob')return mobility();
+  let L=0;for(const s of spots)L+=lives(s);
+  let f=0;for(const set of faceSets().values())if([...set].some(i=>lives(spots[i])>0))f++;
+  return ((L-Math.max(1,f))%2?40:-40)+Math.min(20,mobility())*.1;
+}
+const bsx={end:0,out:false};
+// Dry-run moves on a copy of the board. +1000 = this move wins (the other side cannot move), -1000 = loses.
+function botSearch(depth,ply,top,base0,order,alpha=-1e9,beta=1e9){
+  const cands=botCands();
+  if(!cands.length)return top?null:-1000;
+  const k=LVL(botLvl).ks[ply]||3;
+  let pick=cands.sort(()=>Math.random()-.5);
+  if(top&&order)pick.sort((a,b)=>(order.get(b.join())||0)-(order.get(a.join())||0));   // best-first, from the shallower pass
+  pick=pick.slice(0,k);
+  let best=-1e9,bm=null;
+  for(const c of pick){
+    if(Date.now()>bsx.end){bsx.out=true;break}
+    const base=top&&base0?base0:snap(),pts=plan(c,base);
+    if(!pts)continue;
+    let v=null;
+    if(drive(c[0],pts)){
+      if(!movesLeft())v=1000;
+      else if(depth<=1)v=-leaf();
+      else v=-botSearch(depth-1,ply+1,false,undefined,undefined,-beta,-alpha);   // alpha-beta: skip lines that cannot change the choice
+    }
     ({spots,lines}=JSON.parse(base));
-    if(!ok)continue;
-    if(!best||m<best.m){best={c,pts,m};if(m==0)break}   // prefer the move that leaves the opponent the fewest options (0 = wins)
+    if(bsx.out)break;
+    if(v===null)continue;
+    if(top)order&&order.set(c.join(),v);
+    if(v>best){best=v;bm={c,pts,v}}
+    if(best>alpha)alpha=best;
+    if(alpha>=beta||best>=1000)break;
   }
+  if(top)return bm;
+  return best>-1e9?best:-300;
+}
+function botPlay(){   // play one move for the side to move; false if nothing could be drawn
+  const L=LVL(botLvl),base=snap();let best=null;
+  dry=true;
+  const anyMove=()=>{for(const c of botCands().sort(()=>Math.random()-.5)){const pts=plan(c,base);if(!pts)continue;const ok=drive(c[0],pts);({spots,lines}=JSON.parse(base));if(ok)return{c,pts}}return null};
+  {
+    // iterative deepening: finish a shallow search first, then look deeper while time remains; keep the last completed result
+    const tEnd=Date.now()+(lim?Math.min(L.ms,Math.max(150,clk[1]*.1)):L.ms),order=new Map();
+    for(let d=1;d<=L.d;d++){
+      bsx.out=false;bsx.end=d==1?Infinity:tEnd;
+      const r=botSearch(d,0,true,base,order);
+      if(bsx.out||!r)break;
+      best=r;if(r.v>=1000)break;
+    }
+  }
+  if(!best)best=anyMove();   // the favourites could not be drawn: take any move that can be
   dry=false;
   return best?drive(best.c[0],best.pts):false;
 }
 function botKick(){if(botOn&&ph=='play'&&go&&!over&&turn==1&&!cur&&!botBusy){botBusy=true;setTimeout(botMove,750)}}
 function botMove(){
-  botBusy=false;
-  if(!botOn||ph!='play'||!go||over||cur||turn!=1)return;
-  if(botPlay()){botTry=0;return}
-  if(++botTry<5){heat=1;wake();botBusy=true;setTimeout(botMove,1300);return}   // cramped: let the lines spread out and try again
-  botTry=0;over=true;turn=1;tout=rz=fo=false;eloMsg='🤖 Bot không tìm được nước đi hợp lệ.';info();draw();
+  if(!botOn||ph!='play'||!go||over||cur||turn!=1){botBusy=false;return}
+  botThink=true;info();draw();
+  setTimeout(()=>{   // let the "thinking…" message appear before the search blocks the page
+    botThink=false;
+    if(!botOn||ph!='play'||!go||over||cur||turn!=1){botBusy=false;info();return}
+    if(botPlay()){botTry=0;botBusy=false;return}
+    if(++botTry<5){heat=1;wake();setTimeout(botMove,1300);info();return}   // cramped: let the lines spread out and try again
+    botTry=0;botBusy=false;over=true;turn=1;tout=rz=fo=false;eloMsg='🤖 Bot không tìm được nước đi hợp lệ.';info();draw();
+  },40);
 }
 
 if(socket){
@@ -1050,5 +1140,5 @@ $('th').onclick=()=>th(document.documentElement.dataset.theme=='dark'?'light':'d
 let t0;try{t0=localStorage.getItem('sp-theme')}catch(e){}
 th(t0||'dark');
 setInterval(clockTick,200);
-spots=[];lines=[];hist=[];turn=0;over=false;setMute(mute);authUI();setTab('rated');setPh('lobby');info();draw();
+spots=[];lines=[];hist=[];turn=0;over=false;setMute(mute);authUI();setTab('rated');try{const v=+localStorage.getItem('sp-bot2');if(v>=1&&v<=5)botLvl=v}catch(e){}setPh('lobby');info();draw();
 </script></body></html>
