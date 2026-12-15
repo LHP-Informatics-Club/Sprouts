@@ -1,0 +1,146 @@
+/* ==========================================================================
+   Modal dialogs: rules, friend room, bot level, no-match, account
+   ========================================================================== */
+
+.modal-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .65);
+  backdrop-filter: blur(3px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 50;
+}
+.modal {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  max-width: 440px;
+  width: 100%;
+  padding: 20px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .5);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-head h3 {
+  margin: 0;
+  font: 700 1.15rem var(--f);
+}
+.close-x {
+  background: transparent;
+  border: 0;
+  color: var(--mut);
+  font-size: 1.3rem;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.modal-note {
+  font-size: .85rem;
+  color: var(--mut);
+}
+
+/* ---- Rules ---- */
+.rule-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--ink);
+  font-size: .92rem;
+}
+.rule-list li b { color: var(--green); }
+
+/* ---- Friend room ---- */
+#roomInfo { margin-bottom: 8px; }
+#createRoomBtn,
+#noMatchRetry {
+  background: var(--green);
+  color: #fff;
+  border: 0;
+}
+#roomInput,
+#roomCode {
+  font: 700 1.05rem ui-monospace, monospace;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  width: 11ch;
+  text-align: center;
+}
+#roomShare { margin-top: 10px; }
+#roomMsg {
+  margin-top: 8px;
+  font-size: .85rem;
+  color: var(--green);
+  text-align: center;
+}
+
+/* ---- Bot level ---- */
+#levelInfo { margin-bottom: 10px; }
+.level-scale {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+.level-scale .pill {
+  padding: 12px 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  text-align: center;
+}
+.level-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: .72rem;
+  color: var(--mut);
+  margin-top: 6px;
+}
+#levelDesc {
+  min-height: 3.2em;
+  margin: 10px 0;
+}
+
+/* ---- No opponent found ---- */
+.no-match-text { margin-bottom: 12px; }
+
+/* ---- Account ---- */
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+#authForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#authForm input {
+  font: 500 .95rem var(--f);
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card2);
+  color: var(--ink);
+}
+.auth-msg {
+  min-height: 1.3em;
+  font-size: .85rem;
+  color: #e03131;
+  text-align: center;
+}
+.auth-msg.ok { color: var(--green); }
+.auth-note { color: var(--mut); }

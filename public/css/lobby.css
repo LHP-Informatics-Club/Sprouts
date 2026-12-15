@@ -1,0 +1,269 @@
+/* ==========================================================================
+   Top bar, player cards, status line and the lobby (modes + leaderboard)
+   ========================================================================== */
+
+/* ---- Top bar ---- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 4px;
+}
+.avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--card2);
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+}
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+.profile input {
+  font: 700 1.15rem var(--f);
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 3px 8px;
+  width: 14ch;
+  transition: border-color .2s, background .2s, box-shadow .2s;
+}
+.profile input:hover,
+.profile input:focus {
+  border-color: var(--line);
+  background: var(--card);
+}
+.profile input.error {
+  border-color: #ff5252 !important;
+  box-shadow: 0 0 0 3px rgba(255, 82, 82, .25);
+  animation: shake .3s;
+}
+#profileName[readonly] { opacity: .85; cursor: default; }
+
+.name-msg {
+  font-size: .76rem;
+  font-weight: 600;
+  color: #ff5252;
+  min-height: 1.1em;
+}
+.elo-pill {
+  background: var(--card2);
+  color: var(--green);
+  font: 700 .85rem var(--f);
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.server-line {
+  font-size: .8rem;
+  color: var(--mut);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---- Player cards ---- */
+.players {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 560px) {
+  .players { grid-template-columns: 1fr; }
+}
+#player0 { --c: var(--p1); }
+#player1 { --c: var(--p2); }
+
+.player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  transition: border-color .2s, box-shadow .2s;
+}
+.player i {                      /* colour dot */
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--c);
+  flex: none;
+}
+.player input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 700 .95rem var(--f);
+}
+.player em {                     /* "bạn" / "thắng" tag */
+  font-style: normal;
+  font-size: .72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--c);
+  color: #fff;
+  white-space: nowrap;
+}
+.player.on {                     /* whose turn it is (or the winner) */
+  border-color: var(--c);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 20%, transparent);
+}
+
+.ready-btn {
+  padding: 4px 12px;
+  font: 700 .8rem var(--f);
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--card2);
+  color: var(--ink);
+  cursor: pointer;
+}
+.ready-btn.on {
+  background: var(--green);
+  color: #fff;
+  border-color: var(--green);
+}
+
+.elo {
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--mut);
+  font-variant-numeric: tabular-nums;
+}
+.clock {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--mut);
+  min-width: 3.4ch;
+  text-align: right;
+}
+.player.on .clock { color: var(--ink); }
+.clock.low {
+  color: #ff5252 !important;
+  animation: blink 1s infinite;
+}
+
+/* ---- Status line ---- */
+#status {
+  min-height: 1.4em;
+  font-size: .95rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: center;
+}
+
+/* ---- Lobby layout ---- */
+.lobby-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 740px) {
+  .lobby-grid { grid-template-columns: 1fr; }
+}
+
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mode-tabs .pill {
+  padding: 10px 6px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ---- Rated: matchmaking queue ---- */
+#queueList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#queueList .pill {
+  text-align: left;
+  padding: 8px 10px;
+  font-size: .85rem;
+}
+#queueList .empty {
+  color: var(--mut);
+  font-size: .85rem;
+}
+#queueMsg {
+  font-size: .85rem;
+  color: var(--green);
+  text-align: center;
+  min-height: 1.2em;
+}
+
+/* ---- Free (unrated) options ---- */
+.num-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.num-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: .8rem;
+  color: var(--mut);
+}
+.num-row input {
+  width: 6.5em;
+  font: 600 .95rem var(--f);
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card2);
+  color: var(--ink);
+}
+.free-hint {
+  font-size: .78rem;
+  color: var(--mut);
+  margin-top: -6px;
+}
+
+/* ---- Leaderboard ---- */
+#fbBadge {
+  font-size: .72rem;
+  font-weight: 600;
+  color: var(--mut);
+}
+.leaderboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .92rem;
+}
+.leaderboard-table th,
+.leaderboard-table td {
+  padding: 9px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.leaderboard-table th {
+  color: var(--mut);
+  font-size: .75rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.leaderboard-table tr.me {
+  background: color-mix(in srgb, var(--green) 15%, transparent);
+  font-weight: 700;
+}
