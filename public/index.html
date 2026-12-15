@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sprouts Online</title>
+
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/lobby.css">
+  <link rel="stylesheet" href="css/board.css">
+  <link rel="stylesheet" href="css/modals.css">
+
+  <!-- Socket.IO client (served by the Node server; missing when the page is opened offline) -->
+  <script src="/socket.io/socket.io.js"></script>
+  <!-- Firebase SDK (used only to pre-check display names) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+</head>
+
+<body data-phase="lobby">
+<main>
+
+  <!-- ============ Top bar: profile, account, help, sound, theme ============ -->
+  <header class="topbar">
+    <div class="profile">
+      <div class="avatar">🌱</div>
+      <div>
+        <input type="text" id="profileName" maxlength="16" autocomplete="off" placeholder="Tên hiển thị"
+               data-tip="Tên tài khoản duy nhất (Nhấn Enter để lưu)">
+        <div class="server-line">
+          <span id="serverStatus">🟠 Đang kết nối…</span>
+          <span id="nameError" class="name-msg"></span>
+        </div>
+      </div>
+      <span class="elo-pill" data-tip="Điểm xếp hạng Quick Match">🏆 <b id="myElo">500</b></span>
+    </div>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="accountBtn" data-tip="Đăng nhập hoặc tạo tài khoản để giữ Elo">👤 Đăng nhập</button>
+    <button class="icon-btn" id="helpBtn" data-tip="Xem luật chơi nhanh">❓ Luật chơi</button>
+    <button class="icon-btn" id="muteBtn" data-tip="Bật / Tắt âm thanh"></button>
+    <button class="icon-btn" id="themeBtn" data-tip="Đổi giao diện Sáng / Tối"></button>
+  </header>
+
+  <!-- ============ The two players ============ -->
+  <section class="players">
+    <div class="player" id="player0">
+      <i></i>
+      <input id="name0" maxlength="16" value="Player 1" aria-label="Player 1">
+      <em id="tag0" hidden></em>
+      <button class="ready-btn" id="ready0"></button>
+      <span class="elo" id="elo0" hidden></span>
+      <span class="clock" id="clock0"></span>
+    </div>
+    <div class="player" id="player1">
+      <i></i>
+      <input id="name1" maxlength="16" value="Player 2" aria-label="Player 2">
+      <em id="tag1" hidden></em>
+      <button class="ready-btn" id="ready1"></button>
+      <span class="elo" id="elo1" hidden></span>
+      <span class="clock" id="clock1"></span>
+    </div>
+  </section>
+
+  <div id="status" role="status"></div>
+
+  <!-- ============ Lobby: game modes + leaderboard ============ -->
+  <div class="lobby-grid" id="lobbyGrid">
+    <section class="panel">
+      <h2>Chơi trực tuyến</h2>
+      <div class="mode-tabs">
+        <button type="button" class="pill active" id="tabRated">🏆 Xếp hạng (Online)</button>
+        <button type="button" class="pill" id="tabFree">🎮 Giao hữu (không Elo)</button>
+      </div>
+
+      <!-- Rated: fixed options, matchmaking queue -->
+      <div class="stack" id="ratedPanel">
+        <div>
+          <span class="sub-label">Thời gian mỗi người</span>
+          <div class="pills" id="minutePills">
+            <button type="button" class="pill" data-minutes="1">⚡ 1 phút</button>
+            <button type="button" class="pill active" data-minutes="3">⏱️ 3 phút</button>
+            <button type="button" class="pill" data-minutes="5">⏳ 5 phút</button>
+          </div>
+          <input id="minutes" type="hidden" value="3">
+        </div>
+        <div>
+          <span class="sub-label">Số chấm ban đầu</span>
+          <div class="pills" id="spotPills">
+            <button type="button" class="pill" data-spots="3">3 chấm</button>
+            <button type="button" class="pill active" data-spots="5">5 chấm</button>
+            <button type="button" class="pill" data-spots="7">7 chấm</button>
+          </div>
+          <input id="spotCount" type="hidden" value="5">
+        </div>
+        <div>
+          <span class="sub-label">Đang chờ đối thủ</span>
+          <div id="queueList"></div>
+        </div>
+        <button id="findMatchBtn" class="btn-green" disabled
+                data-tip="Ghép với người chơi cùng chế độ (tính Elo). Tự hủy sau 1 phút.">
+          ⚡ Tìm trận xếp hạng
+        </button>
+        <div id="queueMsg" role="status"></div>
+      </div>
+
+      <!-- Free (unrated): any options; bot, friend room or same device -->
+      <div class="stack" id="freePanel" hidden>
+        <div class="num-row">
+          <label>Số chấm (2–12)<input id="freeSpots" type="number" min="2" max="12" step="1" value="5"></label>
+          <label>Phút mỗi người (0 = không giới hạn)<input id="freeMinutes" type="number" min="0" max="60" step="1" value="3"></label>
+        </div>
+        <div class="free-hint">Tự chọn số chấm và thời gian. Các ván giao hữu không tính Elo.</div>
+        <button type="button" class="stack-btn" id="botBtn" data-tip="Chơi một mình với máy">
+          <span class="icon">🤖</span>
+          <div><b>Đấu với Bot (PvE)</b><div class="stack-hint">Luyện tập, không cần mạng đối thủ</div></div>
+        </button>
+        <button type="button" class="stack-btn" id="friendBtn" data-tip="Tạo mã phòng 6 ký tự">
+          <span class="icon">🤝</span>
+          <div><b>Phòng bạn bè (Mã 6 ký tự)</b><div class="stack-hint">Tạo phòng hoặc nhập mã để vào</div></div>
+        </button>
+        <button type="button" class="stack-btn" id="localBtn" data-tip="2 người chơi luân phiên trên cùng thiết bị này">
+          <span class="icon">🎮</span>
+          <div><b>Chơi trên cùng máy</b><div class="stack-hint">2 người thay phiên trên một thiết bị</div></div>
+        </button>
+      </div>
+    </section>
+
+    <section class="panel" id="leaderboard">
+      <h2>
+        <span>🏆 Bảng xếp hạng Top 10</span>
+        <span id="fbBadge" data-tip="Trạng thái đồng bộ đám mây">☁️ Live</span>
+      </h2>
+      <table class="leaderboard-table">
+        <thead><tr><th>#</th><th>Kỳ thủ</th><th>Elo</th><th>Số ván</th></tr></thead>
+        <tbody id="lbBody"><tr><td colspan="4" class="muted">Chưa có dữ liệu</td></tr></tbody>
+      </table>
+    </section>
+
+    <div id="countdown" hidden></div>
+  </div>
+
+  <!-- ============ The board ============ -->
+  <div class="sheet" id="sheet">
+    <canvas id="board"></canvas>
+    <div id="banner" hidden></div>
+    <div id="lottery" hidden>
+      <div class="lottery-title">🎲 Đang bốc thăm người đi trước…</div>
+      <div class="lottery-names">
+        <span id="lotteryName0"></span>
+        <span id="lotteryName1"></span>
+      </div>
+      <div class="lottery-result" id="lotteryResult"></div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <span class="spacer"></span>
+    <button id="zoomOutBtn" data-tip="Thu nhỏ">−</button>
+    <button id="zoomInBtn" data-tip="Phóng to">+</button>
+    <button id="fitBtn" data-tip="Căn giữa toàn bộ hình">Fit</button>
+    <button id="undoBtn">Undo</button>
+    <button id="rematchBtn" class="primary" hidden>🔁 Tái đấu</button>
+    <button id="resignBtn" class="primary">Resign</button>
+  </div>
+
+  <!-- ============ Modals ============ -->
+  <div class="modal-bg" id="helpModal" hidden>
+    <div class="modal">
+      <div class="modal-head"><h3>🌱 Luật chơi Sprouts</h3><button class="close-x" data-close="helpModal">✕</button></div>
+      <ul class="rule-list">
+        <li><b>Nối chấm:</b> Kéo đường cong nối 2 chấm (hoặc nối vòng về chính nó).</li>
+        <li><b>Không cắt nhau:</b> Đường vẽ không được cắt đường khác hoặc đi xuyên qua chấm khác.</li>
+        <li><b>Sinh chấm mới:</b> Một chấm tự mọc ở giữa đường vừa vẽ.</li>
+        <li><b>Giới hạn 3 dây:</b> Mỗi chấm tối đa 3 đầu dây. Ai hết nước đi sẽ thua!</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="roomModal" hidden>
+    <div class="modal">
+      <div class="modal-head"><h3>🤝 Chơi với bạn bè</h3><button class="close-x" data-close="roomModal">✕</button></div>
+      <p id="roomInfo" class="modal-note"></p>
+      <div class="row">
+        <button id="createRoomBtn" class="icon-btn">Tạo phòng</button>
+        <span>hoặc</span>
+        <input id="roomInput" maxlength="6" placeholder="MÃ PHÒNG" autocomplete="off">
+        <button id="joinRoomBtn" class="icon-btn">Vào phòng</button>
+      </div>
+      <div class="row" id="roomShare" hidden>
+        <span>Mã gửi cho bạn:</span><input id="roomCode" readonly size="7">
+        <button id="copyRoomBtn" class="icon-btn">Copy</button>
+      </div>
+      <p id="roomMsg" role="status"></p>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="levelModal" hidden>
+    <div class="modal">
+      <div class="modal-head"><h3>🤖 Độ khó của Bot</h3><button class="close-x" data-close="levelModal">✕</button></div>
+      <p id="levelInfo" class="modal-note"></p>
+      <div class="level-scale" id="levelScale">
+        <button type="button" class="pill" data-level="1">1</button>
+        <button type="button" class="pill" data-level="2">2</button>
+        <button type="button" class="pill active" data-level="3">3</button>
+        <button type="button" class="pill" data-level="4">4</button>
+        <button type="button" class="pill" data-level="5">5</button>
+      </div>
+      <div class="level-ends"><span>Dễ · nhìn trước 1 nước</span><span>Khó · nhìn trước 5 nước</span></div>
+      <p id="levelDesc"></p>
+      <button type="button" id="levelStartBtn" class="btn-green">▶ Bắt đầu ván đấu</button>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="noMatchModal" hidden>
+    <div class="modal">
+      <div class="modal-head"><h3>⏱️ Chưa tìm thấy đối thủ</h3><button class="close-x" data-close="noMatchModal">✕</button></div>
+      <p class="no-match-text">Đã tìm 1 phút mà chưa có ai cùng chế độ. Bạn muốn làm gì?</p>
+      <div class="row">
+        <button id="noMatchRetry" class="icon-btn">🔁 Thử lại</button>
+        <button id="noMatchBot" class="icon-btn">🤖 Đấu với Bot (không tính Elo)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="authModal" hidden>
+    <div class="modal">
+      <div class="modal-head"><h3>👤 Tài khoản</h3><button class="close-x" data-close="authModal">✕</button></div>
+      <div class="auth-tabs">
+        <button type="button" class="pill active" id="tabLogin">Đăng nhập</button>
+        <button type="button" class="pill" id="tabRegister">Đăng ký</button>
+      </div>
+      <form id="authForm" autocomplete="on">
+        <input id="authUser" maxlength="16" placeholder="Tên đăng nhập (3–16 ký tự: chữ, số, _)"
+               autocomplete="username" autocapitalize="off" spellcheck="false">
+        <input id="authPass" type="password" maxlength="72" placeholder="Mật khẩu (tối thiểu 6 ký tự)" autocomplete="current-password">
+        <input id="authPass2" type="password" maxlength="72" placeholder="Nhập lại mật khẩu" autocomplete="new-password" hidden>
+        <button type="submit" id="authSubmit" class="btn-green">Đăng nhập</button>
+        <div id="authMsg" class="auth-msg" role="alert"></div>
+        <small class="auth-note">Tài khoản giữ Elo của bạn trên mọi thiết bị. Mật khẩu được mã hóa trên máy chủ, không ai đọc được.</small>
+      </form>
+    </div>
+  </div>
+
+</main>
+
+<!-- App scripts: plain scripts sharing one global scope, loaded in dependency order. -->
+<script src="js/util.js"></script>
+<script src="js/planar.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/state.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/render.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/game.js"></script>
+<script src="js/input.js"></script>
+<script src="js/bot.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/lobby.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/network.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
